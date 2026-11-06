@@ -33,6 +33,17 @@
     },
     "platforms": [
       "ios"
-    ]
+    ],
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "8d27ede7-210c-42b5-874c-f29839971cb7"
+      }
+    },
+    "owner": "claymajor"
   }
 }

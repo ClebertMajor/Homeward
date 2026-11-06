@@ -18,7 +18,8 @@ Goal: resolve open decisions and start everything with external wait times.
 - [ ] Remaining decision: bundle ID org prefix (placeholder `com.ORG.safetyapp`)
 - [x] Create repo with layout from `CLAUDE.md` (`/app`, `/supabase`, `/docs`), `.gitignore`, `.env.example` (includes `APP_NAME`)
 - [x] Expo app in `/app`: iOS-only, min iOS 18.0, name in `app.config.ts`, `AppInfo.displayName`, feature folders
-- [ ] Expo account + EAS project (`eas init`), first development build installed on a physical iPhone
+- [x] Expo account + EAS project linked (`@claymajor/safetyapp`), `eas.json` build profiles, expo-dev-client
+- [ ] First development build installed on a physical iPhone (blocked on Apple Developer account)
 - [x] `campuses` table + LSU seed migration (LSUPD 225-578-3231 verified on lsu.edu)
 - [ ] Trademark / App Store name availability check for "Homeward" (flag for lawyer)
 - [x] Supabase local + migrations workflow, `supabase test db` passing locally and in CI
