@@ -23,9 +23,9 @@ Out of scope for MVP: in-app chat, venue ratings, in-app ride booking, fall/stat
 
 The product name is a working name and **will likely change**. Keep it in one place per layer:
 
-- **iOS:** display name comes from the `APP_DISPLAY_NAME` build setting in `ios/Config/App.xcconfig` (used by `CFBundleDisplayName`). In Swift, read it via `AppInfo.displayName`; never hardcode the name in views, strings, or permission purpose strings (use `%@`-style substitution in the String Catalog).
+- **App:** display name comes from `app/app.config.ts` (`APP_DISPLAY_NAME`, overridable by env var at build time). In code, read it via `AppInfo.displayName` (`app/src/config/app-info.ts`); never hardcode the name in screens, strings, or permission purpose strings.
 - **Server / SMS / web:** read from the `APP_NAME` environment variable. SMS templates and the tracking page interpolate it.
-- **Neutral identifiers that never change:** bundle ID `com.[ORG].safetyapp`, Supabase project, repo name, Swift module/target names (`SafetyApp`). Don't put the product name in anything that is painful to rename (bundle IDs, DB names, URL schemes, App Group IDs).
+- **Neutral identifiers that never change:** bundle ID `com.[ORG].safetyapp`, Supabase project, repo name, Expo slug and URL scheme (`safetyapp`). Don't put the product name in anything that is painful to rename (bundle IDs, DB names, URL schemes, App Group IDs).
 - Before launch: trademark and App Store name availability check (flag for a lawyer).
 
 ## Campus configuration
@@ -37,9 +37,11 @@ The product name is a working name and **will likely change**. Keep it in one pl
 
 ## Tech stack
 
-- **iOS app:** Swift, SwiftUI (UIKit only where SwiftUI can't do it). Minimum iOS: **18.0**. Reason: `@Observable` needs 17+, and Control Center controls (`ControlWidget`, used for locked-phone SOS) need 18+. iOS 18 still covers iPhone XS/XR and newer, which is nearly every student phone. Don't raise it without approval; don't add `#available` branches below 18.
+- **App:** React Native with **Expo** (SDK 58), TypeScript, Expo Router. iOS-only for MVP. Web is enabled **only as a development preview** on Windows (maps, location, push and SOS native features do not work there); never ship or design for web. Built in the cloud with **EAS Build** (no Mac required; developer is on Windows). Features Expo can't cover (App Intents/Siri, Control Center control, Action Button, widgets) are small native Swift modules added via Expo config plugins / local Expo modules, never by editing generated `ios/` folders.
+- **Minimum iOS: 18.0** (`ios.deploymentTarget` in `app.config.ts`). Reason: Control Center controls (used for locked-phone SOS) need iOS 18. iOS 18 covers iPhone XS/XR and newer, which is nearly every student phone. Don't change it without approval.
+- **Expo APIs change every SDK release:** check the versioned docs (`https://docs.expo.dev/versions/v58.0.0/`) before using an Expo API. Install packages with `npx expo install`, not `npm install`.
 - **Backend:** Supabase (Postgres, Auth, Realtime, Edge Functions). Server code in TypeScript.
-- **Push:** APNs (Critical Alerts entitlement requested; high-priority push must work without it).
+- **Push:** APNs, high-priority, normal alerts with the **Time Sensitive** interruption level (can break through Focus if the user allows; verify current Apple/Expo docs before implementing). **Critical Alerts are deferred until after MVP** (they need Apple approval); the design must never depend on them.
 - **SMS:** Twilio. All SMS is sent from the server, never from the phone.
 - **Maps:** Apple MapKit.
 - **Tracking page for emergency contacts:** small static web page + edge function, tokenized links.
@@ -48,7 +50,8 @@ The product name is a working name and **will likely change**. Keep it in one pl
 ## Repo layout (proposed)
 
 ```
-/ios                 Xcode project (SwiftUI app, widgets, App Intents)
+/app                 Expo app (src/app = routes, src/features/<feature>, src/config)
+/app/modules         Local native Swift modules (App Intents, Control Center, widgets) — added in M8
 /supabase
   /migrations        SQL migrations (never edit applied ones; add new)
   /functions         Edge functions (TypeScript)
@@ -104,18 +107,21 @@ These override convenience. If a task conflicts with one, stop and ask.
 
 **Ride deep links**
 - Prefill destination with the user's saved Home address (dorm-friendly: building/name plus coordinates).
-- Add Uber/Lyft URL schemes to `LSApplicationQueriesSchemes`; fall back to web links if not installed.
+- Add Uber/Lyft URL schemes to `LSApplicationQueriesSchemes` (via `ios.infoPlist` in `app.config.ts`); fall back to web links if not installed.
 - **Verify current link formats in Uber's and Lyft's official developer docs before implementing.** Do not rely on memory.
 
 ## Code conventions
 
-**Swift**
-- SwiftUI with `@Observable` / async-await. No force unwraps (`!`) outside tests and previews.
-- One feature per folder (Groups, Plans, CheckIns, Location, SOS, Rides). Keep networking behind a protocol so it can be mocked.
-- Large tap targets, high contrast, Dynamic Type, VoiceOver labels. Assume the user is in the dark and impaired.
-- Every permission request has a purpose string written in plain language.
+**App (React Native / Expo)**
+- TypeScript `strict`. No `any`, no non-null assertions (`!`) outside tests.
+- Expo Router: every file in `app/src/app/` is a screen; keep logic in `app/src/features/<feature>` (groups, plans, checkins, location, sos, rides). Keep networking behind an interface so it can be mocked.
+- Never create or edit `app/ios/` or `app/android/` by hand; they are generated. Configure native behavior in `app.config.ts` and config plugins.
+- Native Swift is allowed only for features Expo can't do; keep it small, in `app/modules/`, with a TypeScript wrapper.
+- Assume the user is in the dark and impaired.
+- Large tap targets, high contrast, Dynamic Type (`allowFontScaling`), VoiceOver (`accessibilityLabel`/`accessibilityRole`).
+- Every permission request has a purpose string written in plain language (set in `app.config.ts` / plugin config).
 
-**TypeScript (edge functions, web)**
+**TypeScript (edge functions, web, app)**
 - `strict` mode on. Validate all inputs (e.g., with Zod). No `any`.
 - Functions are idempotent where possible (retries must not double-send an SOS).
 - Secrets come from environment variables only.
@@ -129,24 +135,28 @@ These override convenience. If a task conflicts with one, stop and ask.
 - Unit tests for logic (escalation timing, session lifecycle, token expiry).
 - Database tests for RLS: for example, "a non-member cannot read this session's location", "a user cannot read another group's plans".
 - Edge function tests for SOS fan-out, SMS fallback, and the cancel window.
-- Claude cannot verify background location, Critical Alerts, Live Activities, or locked-phone SOS in a simulator. When a change touches these, say so explicitly and list what must be tested on a physical iPhone.
+- Claude cannot run the iOS app on this Windows machine and cannot verify background location, push notifications, Live Activities, or locked-phone SOS without a physical iPhone. Use EAS development builds on a real device. When a change touches these, say so explicitly and list what must be tested on a physical iPhone.
 
 ## Commands
 
 Fill these in as the project takes shape.
 
 ```
-# iOS build / test
-xcodebuild -scheme [SCHEME] -destination 'platform=iOS Simulator,name=[DEVICE]' test
+# App (run from /app)
+npx expo start                          # dev server (Expo Go / dev build)
+npx expo start --web --port 19006       # browser preview (dev only; Windows reserves ports 7232-8131 here, so not 8081)
+npm run typecheck && npx expo lint      # run before declaring work done
+npx expo-doctor                         # dependency/config check
+npx eas-cli@latest build --profile development --platform ios   # cloud iOS build
 
-# Supabase
+# Supabase (run from repo root; prefix with npx)
 supabase start
 supabase db reset
 supabase test db
 supabase functions serve
 
 # Web tracking page
-[COMMAND]
+# (added in M7)
 ```
 
 ## Secrets and security
