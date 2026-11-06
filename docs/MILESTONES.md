@@ -27,11 +27,11 @@ Goal: resolve open decisions and start everything with external wait times.
 - [ ] CI: edge function tests (when the first function lands in M4)
 - [ ] Sentry wired up for the app and edge functions (with PII scrubbing for location / phone numbers)
 - [ ] **Long-lead (start now):**
-  - [ ] Apple Developer account, APNs key, request **Critical Alerts entitlement** (approval can take weeks; app must work without it)
+  - [ ] Apple Developer account ($99/yr) and APNs key (Critical Alerts deferred to post-MVP)
   - [ ] Twilio account, **A2P 10DLC brand + campaign registration** (or toll-free verification) — flag for legal review
   - [ ] Legal review list: TCPA consent flow, data retention, privacy policy, 18+ age gate, terms
 
-**Exit criteria:** empty app installs on a physical iPhone via EAS, Supabase runs locally, entitlement and SMS registration submitted.
+**Exit criteria:** empty app installs on a physical iPhone via EAS, Supabase runs locally, SMS registration submitted.
 
 ---
 
@@ -77,7 +77,7 @@ Goal: resolve open decisions and start everything with external wait times.
 
 ## M4 — Push and Check-ins with Server-side Escalation
 
-- [ ] **[server]** APNs sending from edge function (high-priority; Critical Alerts path behind a flag)
+- [ ] **[server]** APNs sending from edge function (high-priority, Time Sensitive interruption level)
 - [ ] **[server]** Device token registration and cleanup
 - [ ] **[server]** Check-in scheduler running server-side (e.g., pg_cron → edge function) — never phone-driven
 - [ ] **[server]** Defaults: 45–60 min interval, 5 min grace, one snooze per session
@@ -137,7 +137,6 @@ Goal: resolve open decisions and start everything with external wait times.
 
 - [ ] **[ios]** App Intents for SOS (Siri, Shortcuts)
 - [ ] **[ios]** Control Center control and Action Button support (where iOS allows)
-- [ ] **[ios]** Critical Alerts enabled if the entitlement was granted
 - [ ] Decide whether a Live Activity during a session is in scope (propose before building)
 
 **Exit criteria:** SOS triggerable without unlocking on supported devices.

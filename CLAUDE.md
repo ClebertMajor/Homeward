@@ -37,11 +37,11 @@ The product name is a working name and **will likely change**. Keep it in one pl
 
 ## Tech stack
 
-- **App:** React Native with **Expo** (SDK 58), TypeScript, Expo Router. iOS-only for MVP (`platforms: ["ios"]`). Built in the cloud with **EAS Build** (no Mac required; developer is on Windows). Features Expo can't cover (App Intents/Siri, Control Center control, Action Button, Critical Alerts, widgets) are small native Swift modules added via Expo config plugins / local Expo modules, never by editing generated `ios/` folders.
+- **App:** React Native with **Expo** (SDK 58), TypeScript, Expo Router. iOS-only for MVP (`platforms: ["ios"]`). Built in the cloud with **EAS Build** (no Mac required; developer is on Windows). Features Expo can't cover (App Intents/Siri, Control Center control, Action Button, widgets) are small native Swift modules added via Expo config plugins / local Expo modules, never by editing generated `ios/` folders.
 - **Minimum iOS: 18.0** (`ios.deploymentTarget` in `app.config.ts`). Reason: Control Center controls (used for locked-phone SOS) need iOS 18. iOS 18 covers iPhone XS/XR and newer, which is nearly every student phone. Don't change it without approval.
 - **Expo APIs change every SDK release:** check the versioned docs (`https://docs.expo.dev/versions/v58.0.0/`) before using an Expo API. Install packages with `npx expo install`, not `npm install`.
 - **Backend:** Supabase (Postgres, Auth, Realtime, Edge Functions). Server code in TypeScript.
-- **Push:** APNs (Critical Alerts entitlement requested; high-priority push must work without it).
+- **Push:** APNs, high-priority, normal alerts with the **Time Sensitive** interruption level (can break through Focus if the user allows; verify current Apple/Expo docs before implementing). **Critical Alerts are deferred until after MVP** (they need Apple approval); the design must never depend on them.
 - **SMS:** Twilio. All SMS is sent from the server, never from the phone.
 - **Maps:** Apple MapKit.
 - **Tracking page for emergency contacts:** small static web page + edge function, tokenized links.
@@ -135,7 +135,7 @@ These override convenience. If a task conflicts with one, stop and ask.
 - Unit tests for logic (escalation timing, session lifecycle, token expiry).
 - Database tests for RLS: for example, "a non-member cannot read this session's location", "a user cannot read another group's plans".
 - Edge function tests for SOS fan-out, SMS fallback, and the cancel window.
-- Claude cannot run the iOS app on this Windows machine and cannot verify background location, push, Critical Alerts, Live Activities, or locked-phone SOS without a physical iPhone. Use EAS development builds on a real device. When a change touches these, say so explicitly and list what must be tested on a physical iPhone.
+- Claude cannot run the iOS app on this Windows machine and cannot verify background location, push notifications, Live Activities, or locked-phone SOS without a physical iPhone. Use EAS development builds on a real device. When a change touches these, say so explicitly and list what must be tested on a physical iPhone.
 
 ## Commands
 
