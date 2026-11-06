@@ -32,7 +32,8 @@
       "reactCompiler": true
     },
     "platforms": [
-      "ios"
+      "ios",
+      "web"
     ],
     "extra": {
       "router": {
@@ -44,6 +45,10 @@
         "projectId": "8d27ede7-210c-42b5-874c-f29839971cb7"
       }
     },
-    "owner": "claymajor"
+    "owner": "claymajor",
+    "web": {
+      "output": "single",
+      "favicon": "./assets/images/favicon.png"
+    }
   }
 }

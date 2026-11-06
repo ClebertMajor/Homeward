@@ -37,7 +37,7 @@ The product name is a working name and **will likely change**. Keep it in one pl
 
 ## Tech stack
 
-- **App:** React Native with **Expo** (SDK 58), TypeScript, Expo Router. iOS-only for MVP (`platforms: ["ios"]`). Built in the cloud with **EAS Build** (no Mac required; developer is on Windows). Features Expo can't cover (App Intents/Siri, Control Center control, Action Button, widgets) are small native Swift modules added via Expo config plugins / local Expo modules, never by editing generated `ios/` folders.
+- **App:** React Native with **Expo** (SDK 58), TypeScript, Expo Router. iOS-only for MVP. Web is enabled **only as a development preview** on Windows (maps, location, push and SOS native features do not work there); never ship or design for web. Built in the cloud with **EAS Build** (no Mac required; developer is on Windows). Features Expo can't cover (App Intents/Siri, Control Center control, Action Button, widgets) are small native Swift modules added via Expo config plugins / local Expo modules, never by editing generated `ios/` folders.
 - **Minimum iOS: 18.0** (`ios.deploymentTarget` in `app.config.ts`). Reason: Control Center controls (used for locked-phone SOS) need iOS 18. iOS 18 covers iPhone XS/XR and newer, which is nearly every student phone. Don't change it without approval.
 - **Expo APIs change every SDK release:** check the versioned docs (`https://docs.expo.dev/versions/v58.0.0/`) before using an Expo API. Install packages with `npx expo install`, not `npm install`.
 - **Backend:** Supabase (Postgres, Auth, Realtime, Edge Functions). Server code in TypeScript.
@@ -144,6 +144,7 @@ Fill these in as the project takes shape.
 ```
 # App (run from /app)
 npx expo start                          # dev server (Expo Go / dev build)
+npx expo start --web --port 19006       # browser preview (dev only; Windows reserves ports 7232-8131 here, so not 8081)
 npm run typecheck && npx expo lint      # run before declaring work done
 npx expo-doctor                         # dependency/config check
 npx eas-cli@latest build --profile development --platform ios   # cloud iOS build
