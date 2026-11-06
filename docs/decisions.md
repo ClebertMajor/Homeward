@@ -2,6 +2,12 @@
 
 Newest first. One entry per decision: what, why, date.
 
+## 2026-11-06 — App framework: React Native + Expo (SDK 58)
+Developer is on Windows with no Mac; SwiftUI needs Xcode (macOS only). Expo + EAS Build
+builds iOS in the cloud. Locked-phone SOS features and Critical Alerts will be small native
+Swift modules inside the Expo app (M8). Same language (TypeScript) as the backend.
+Android becomes easier later but stays out of MVP scope.
+
 ## 2026-11-06 — Launch campus: LSU, multi-campus data model
 Campuses live in the `campuses` table (seeded by migration). LSU Police non-emergency
 number 225-578-3231 verified on lsu.edu the same day. LSU also offers Safe Transport
@@ -13,11 +19,6 @@ hold it. Permanent identifiers use the neutral `safetyapp`. Trademark check pend
 
 ## 2026-11-06 — Backend: Supabase
 Postgres + Row Level Security fits the "access control lives in the database" rule.
-
-## OPEN — App framework (SwiftUI vs React Native/Expo)
-Developer is on Windows with no Mac. SwiftUI requires Xcode (macOS only).
-Options: rent a cloud Mac for SwiftUI, or React Native + Expo with EAS cloud builds.
-Minimum iOS 18.0 applies either way.
 
 ## OPEN — Bundle ID org prefix
 Placeholder `com.ORG.safetyapp`. Must be set before the first TestFlight build; permanent after release.

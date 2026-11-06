@@ -14,21 +14,24 @@ Goal: resolve open decisions and start everything with external wait times.
 
 - [x] Decided: working name **Homeward**, min iOS **18.0**, launch campus **LSU** (multi-campus-ready)
 - [x] Backend: Supabase
-- [ ] Remaining decisions: app framework (SwiftUI vs React Native/Expo — no Mac available), bundle ID org prefix
-- [x] Create repo with layout from `CLAUDE.md` (`/ios`, `/supabase`, `/web/tracking`, `/docs`), `.gitignore`, `.env.example` (includes `APP_NAME`)
-- [ ] Xcode project: target `SafetyApp`, deployment target iOS 18.0, `ios/Config/App.xcconfig` with `APP_DISPLAY_NAME = Homeward`, `AppInfo.displayName` helper
-- [ ] Feature folders (Groups, Plans, CheckIns, Location, SOS, Rides), networking behind a protocol
+- [x] App framework: React Native + Expo (SDK 58), EAS cloud builds (no Mac needed)
+- [ ] Remaining decision: bundle ID org prefix (placeholder `com.ORG.safetyapp`)
+- [x] Create repo with layout from `CLAUDE.md` (`/app`, `/supabase`, `/docs`), `.gitignore`, `.env.example` (includes `APP_NAME`)
+- [x] Expo app in `/app`: iOS-only, min iOS 18.0, name in `app.config.ts`, `AppInfo.displayName`, feature folders
+- [ ] Expo account + EAS project (`eas init`), first development build installed on a physical iPhone
 - [x] `campuses` table + LSU seed migration (LSUPD 225-578-3231 verified on lsu.edu)
 - [ ] Trademark / App Store name availability check for "Homeward" (flag for lawyer)
-- [ ] Supabase project (local + staging), migrations workflow, `supabase test db` running
-- [ ] CI: iOS build + tests, DB/RLS tests, edge function tests, TypeScript strict lint
-- [ ] Sentry wired up for iOS and edge functions (with PII scrubbing for location / phone numbers)
+- [x] Supabase local + migrations workflow, `supabase test db` passing locally and in CI
+- [ ] Hosted Supabase staging project
+- [x] CI: DB/RLS tests, app typecheck + lint
+- [ ] CI: edge function tests (when the first function lands in M4)
+- [ ] Sentry wired up for the app and edge functions (with PII scrubbing for location / phone numbers)
 - [ ] **Long-lead (start now):**
   - [ ] Apple Developer account, APNs key, request **Critical Alerts entitlement** (approval can take weeks; app must work without it)
   - [ ] Twilio account, **A2P 10DLC brand + campaign registration** (or toll-free verification) — flag for legal review
   - [ ] Legal review list: TCPA consent flow, data retention, privacy policy, 18+ age gate, terms
 
-**Exit criteria:** empty app builds in CI, Supabase runs locally, entitlement and SMS registration submitted.
+**Exit criteria:** empty app installs on a physical iPhone via EAS, Supabase runs locally, entitlement and SMS registration submitted.
 
 ---
 
