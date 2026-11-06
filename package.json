@@ -1,0 +1,15 @@
+{
+  "name": "safetyapp",
+  "private": true,
+  "description": "College night-out safety app (working name: Homeward). See CLAUDE.md.",
+  "scripts": {
+    "db:start": "supabase start",
+    "db:stop": "supabase stop",
+    "db:reset": "supabase db reset",
+    "db:test": "supabase test db",
+    "functions:serve": "supabase functions serve"
+  },
+  "devDependencies": {
+    "supabase": "^3.0.0"
+  }
+}

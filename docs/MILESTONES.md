@@ -1,0 +1,176 @@
+# MILESTONES.md
+
+Milestone plan for the MVP described in `CLAUDE.md`. Each milestone ends in something testable.
+Order is driven by dependencies: SOS is the most important feature, but it needs groups, sessions,
+location, push, and confirmed contacts to exist first.
+
+Legend: **[server]** backend/edge function, **[ios]** app, **[web]** tracking page, **[device]** must be verified on a physical iPhone.
+
+---
+
+## M0 — Foundations and long-lead items
+
+Goal: resolve open decisions and start everything with external wait times.
+
+- [x] Decided: working name **Homeward**, min iOS **18.0**, launch campus **LSU** (multi-campus-ready)
+- [x] Backend: Supabase
+- [ ] Remaining decisions: app framework (SwiftUI vs React Native/Expo — no Mac available), bundle ID org prefix
+- [x] Create repo with layout from `CLAUDE.md` (`/ios`, `/supabase`, `/web/tracking`, `/docs`), `.gitignore`, `.env.example` (includes `APP_NAME`)
+- [ ] Xcode project: target `SafetyApp`, deployment target iOS 18.0, `ios/Config/App.xcconfig` with `APP_DISPLAY_NAME = Homeward`, `AppInfo.displayName` helper
+- [ ] Feature folders (Groups, Plans, CheckIns, Location, SOS, Rides), networking behind a protocol
+- [x] `campuses` table + LSU seed migration (LSUPD 225-578-3231 verified on lsu.edu)
+- [ ] Trademark / App Store name availability check for "Homeward" (flag for lawyer)
+- [ ] Supabase project (local + staging), migrations workflow, `supabase test db` running
+- [ ] CI: iOS build + tests, DB/RLS tests, edge function tests, TypeScript strict lint
+- [ ] Sentry wired up for iOS and edge functions (with PII scrubbing for location / phone numbers)
+- [ ] **Long-lead (start now):**
+  - [ ] Apple Developer account, APNs key, request **Critical Alerts entitlement** (approval can take weeks; app must work without it)
+  - [ ] Twilio account, **A2P 10DLC brand + campaign registration** (or toll-free verification) — flag for legal review
+  - [ ] Legal review list: TCPA consent flow, data retention, privacy policy, 18+ age gate, terms
+
+**Exit criteria:** empty app builds in CI, Supabase runs locally, entitlement and SMS registration submitted.
+
+---
+
+## M1 — Accounts and Groups
+
+- [ ] **[server]** Auth (Sign in with Apple and/or phone), `profiles` table, 18+ age gate at signup
+- [ ] **[server]** `groups`, `group_members` (roles: owner/admin/member), `group_invites` (expiring invite links/codes)
+- [ ] **[server]** RLS on all tables + tests ("non-member cannot read group", "member cannot change roles", etc.)
+- [ ] **[server]** Leave group (instant), delete account + all user data
+- [ ] **[ios]** Onboarding, create/join group via invite link, member list, leave group, delete account
+- [ ] **[ios]** Accessibility baseline: Dynamic Type, VoiceOver labels, large tap targets
+
+**Exit criteria:** two test accounts can form a group, one can leave, one can delete their account; RLS tests pass.
+
+---
+
+## M2 — Plans and Sessions
+
+- [ ] **[server]** `plans` (where, when, who) → starting a plan creates a `session`
+- [ ] **[server]** Session lifecycle state machine (scheduled → active → ended) with unit tests
+- [ ] **[server]** Session end hook that later milestones attach cleanup to (location deletion, timer cancellation)
+- [ ] **[server]** RLS tests ("user cannot read another group's plans")
+- [ ] **[ios]** Create plan, join session, see who's in, end session
+
+**Exit criteria:** a group can create a plan, start a session, and end it; lifecycle tests pass.
+
+---
+
+## M3 — Location Sharing
+
+- [ ] **[server]** `session_locations` table; only opted-in members of the active session's group can read (RLS + tests)
+- [ ] **[server]** Delete all session location rows when the session ends; no history retained
+- [ ] **[ios]** Permission flow: "While Using" first, "Always" only at session start with a plain-language explanation
+- [ ] **[ios]** Opt-in per session, pause (visible to group), one-tap "stop sharing with everyone"
+- [ ] **[ios]** "Who can see you" always visible; MapKit view of group members
+- [ ] **[ios]** Adaptive updates: frequent during session, none outside one; Low Power Mode behavior
+- [ ] Logging audit: no precise location in logs/analytics
+
+**Exit criteria:** location visible only to opted-in members, disappears on session end, rows deleted.
+**[device]** background location, app killed, Low Power Mode, battery impact over a 4-hour session.
+
+---
+
+## M4 — Push and Check-ins with Server-side Escalation
+
+- [ ] **[server]** APNs sending from edge function (high-priority; Critical Alerts path behind a flag)
+- [ ] **[server]** Device token registration and cleanup
+- [ ] **[server]** Check-in scheduler running server-side (e.g., pg_cron → edge function) — never phone-driven
+- [ ] **[server]** Defaults: 45–60 min interval, 5 min grace, one snooze per session
+- [ ] **[server]** Escalation ladder: reminder push → louder reminder → group notified with last known location
+- [ ] **[server]** Unit tests for escalation timing; idempotency (retries don't double-notify)
+- [ ] **[ios]** Check-in from notification action (no app open needed), snooze, check-in settings
+
+**Exit criteria:** a missed check-in escalates to the group with the app killed on the user's phone.
+**[device]** push delivery with DND, Focus modes, app killed, no signal then reconnect.
+
+---
+
+## M5 — Emergency Contacts
+
+- [ ] **[server]** `emergency_contacts` with status (pending / confirmed / opted_out)
+- [ ] **[server]** Consent SMS via Twilio; inbound webhook handles YES and STOP (honored immediately)
+- [ ] **[server]** Twilio webhook signature validation; Zod input validation
+- [ ] **[server]** Opt-in setting (default off) for texting contacts on missed check-ins
+- [ ] **[ios]** Add/remove contact, see confirmation status
+- [ ] Phone numbers never in plain-text logs
+
+**Exit criteria:** unconfirmed and opted-out contacts provably receive nothing (tests).
+
+---
+
+## M6 — SOS (highest priority path)
+
+- [ ] **[ios]** Hold 2s to arm → 5s cancel window → send. Cancelled SOS sends nothing (tested)
+- [ ] **[ios]** SOS screen with one-tap 911 and campus security number; copy never implies guaranteed protection
+- [ ] **[server]** SOS edge function: idempotent (client-generated SOS ID), payload = who, live location, time, battery
+- [ ] **[server]** Fan-out: group push first → SMS fallback if not acknowledged within N seconds
+- [ ] **[server]** Confirmed emergency contacts get SMS with tracking link
+- [ ] **[server]** Recipient responses: "On my way", "Calling them", "Called 911" (push actions + SMS replies)
+- [ ] **[server]** Resolve / false alarm → follow-up to everyone, including the emergency contact
+- [ ] **[ios]** Offline/poor signal behavior: queue and retry; SMS-from-server still primary
+- [ ] Tests: fan-out, SMS fallback, cancel window, duplicate requests, resolve flow
+- [ ] Monitoring: Sentry alerts + uptime check on the SOS pipeline
+
+**Exit criteria:** end-to-end SOS reaches group and contact with fallback; every PR touching SOS has tests + verification note.
+**[device]** SOS with weak signal, low battery, Low Power Mode, DND.
+
+---
+
+## M7 — Emergency Contact Tracking Page
+
+- [ ] **[server]** Unique, expiring tokens per SOS per contact
+- [ ] **[web]** Small static page: live location, last updated time, responder statuses
+- [ ] Stops updating when SOS resolves; shows "marked themselves safe"
+- [ ] Expired/invalid tokens show nothing sensitive
+- [ ] Tests for token expiry and revocation
+
+**Exit criteria:** link works on a phone browser without login and goes dead after resolution/expiry.
+
+---
+
+## M8 — Locked-phone SOS Triggers
+
+- [ ] **[ios]** App Intents for SOS (Siri, Shortcuts)
+- [ ] **[ios]** Control Center control and Action Button support (where iOS allows)
+- [ ] **[ios]** Critical Alerts enabled if the entitlement was granted
+- [ ] Decide whether a Live Activity during a session is in scope (propose before building)
+
+**Exit criteria:** SOS triggerable without unlocking on supported devices.
+**[device]** all of it — none of this is verifiable in the simulator.
+
+---
+
+## M9 — Ride Deep Links
+
+- [ ] **Verify current Uber and Lyft link formats in official developer docs first**
+- [ ] **[ios]** Saved Home address (dorm-friendly: building/name + coordinates)
+- [ ] **[ios]** `LSApplicationQueriesSchemes` entries; web fallback when apps aren't installed
+- [ ] **[ios]** "Get home" button on session and post-SOS screens
+
+**Exit criteria:** destination prefilled in both apps and in web fallback.
+**[device]** with Uber/Lyft installed and not installed.
+
+---
+
+## M10 — Hardening and Beta
+
+- [ ] Failure-mode test pass: no signal, low battery, Low Power Mode, DND, app killed, account deleted mid-session
+- [ ] Full RLS audit: every user-data table has RLS + tests
+- [ ] Accessibility pass (VoiceOver, Dynamic Type, contrast in dark environments)
+- [ ] Copy review: casual, non-judgmental, no protection guarantees
+- [ ] Misuse review: who-can-see-you visibility, easy leave, one-tap stop sharing
+- [ ] Privacy policy, terms, App Store privacy labels; legal sign-off on SMS consent
+- [ ] TestFlight pilot with LSU friend groups (confirm campus security number on SOS screen is correct)
+- [ ] App Store submission
+
+**Exit criteria:** pilot group completes real nights out with no missed escalations or SOS delivery failures.
+
+---
+
+## Suggested parallel tracks
+
+- M0 long-lead items run in the background through M1–M5.
+- M5 (contacts) can start alongside M3/M4 since it's mostly server + Twilio.
+- M9 (rides) is independent and small; good filler work anytime after M1.
