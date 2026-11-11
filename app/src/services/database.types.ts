@@ -73,6 +73,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"plans": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"expected_end_at": string,"group_id": string,"id": string,"place_name": string | null,"starts_at": string,"title": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"expected_end_at": string,"group_id": string,"id"?: string,"place_name"?: string | null,"starts_at": string,"title": string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"expected_end_at"?: string,"group_id"?: string,"id"?: string,"place_name"?: string | null,"starts_at"?: string,"title"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "plans_group_id_fkey"
+      columns: ["group_id"]
+isOneToOne: false
+      referencedRelation: "groups"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "age_confirmed_at": string,"campus_id": string,"created_at": string,"display_name": string,"id": string
@@ -93,13 +113,62 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"session_participants": {
+                  Row: {
+                    "joined_at": string,"left_at": string | null,"session_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "joined_at"?: string,"left_at"?: string | null,"session_id": string,"user_id": string
+                  }
+                  Update: {
+                    "joined_at"?: string,"left_at"?: string | null,"session_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "session_participants_session_id_fkey"
+      columns: ["session_id"]
+isOneToOne: false
+      referencedRelation: "sessions"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"sessions": {
+                  Row: {
+                    "auto_end_at": string | null,"created_at": string,"end_reason": string | null,"ended_at": string | null,"ended_by": string | null,"group_id": string,"id": string,"plan_id": string,"started_at": string | null,"started_by": string | null,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "auto_end_at"?: string | null,"created_at"?: string,"end_reason"?: string | null,"ended_at"?: string | null,"ended_by"?: string | null,"group_id": string,"id"?: string,"plan_id": string,"started_at"?: string | null,"started_by"?: string | null,"status"?: string
+                  }
+                  Update: {
+                    "auto_end_at"?: string | null,"created_at"?: string,"end_reason"?: string | null,"ended_at"?: string | null,"ended_by"?: string | null,"group_id"?: string,"id"?: string,"plan_id"?: string,"started_at"?: string | null,"started_by"?: string | null,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sessions_group_id_fkey"
+      columns: ["group_id"]
+isOneToOne: false
+      referencedRelation: "groups"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sessions_plan_id_fkey"
+      columns: ["plan_id"]
+isOneToOne: true
+      referencedRelation: "plans"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
             [_ in never]: never
           }
           Functions: {
-            "complete_signup":
+            "cancel_plan":
+{ Args: { "p_session_id": string }; Returns: undefined
+                           },
+"complete_signup":
 { Args: { "p_birth_date": string,"p_campus_id": string,"p_display_name": string }; Returns: {
               "age_confirmed_at": string,
 "campus_id": string,
@@ -142,14 +211,43 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"create_plan":
+{ Args: { "p_expected_end_at": string,"p_group_id": string,"p_place_name": string,"p_starts_at": string,"p_title": string }; Returns: {
+              "auto_end_at": string | null,
+"created_at": string,
+"end_reason": string | null,
+"ended_at": string | null,
+"ended_by": string | null,
+"group_id": string,
+"id": string,
+"plan_id": string,
+"started_at": string | null,
+"started_by": string | null,
+"status": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "sessions"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "delete_my_account":
 { Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"end_session":
+{ Args: { "p_session_id": string }; Returns: undefined
                            },
 "join_group":
 { Args: { "p_code": string }; Returns: string
                            },
+"join_session":
+{ Args: { "p_session_id": string }; Returns: undefined
+                           },
 "leave_group":
 { Args: { "p_group_id": string }; Returns: undefined
+                           },
+"leave_session":
+{ Args: { "p_session_id": string }; Returns: undefined
                            },
 "remove_member":
 { Args: { "p_group_id": string,"p_user_id": string }; Returns: undefined
@@ -173,6 +271,26 @@ isOneToOne: false
 "set_member_role":
 { Args: { "p_group_id": string,"p_role": string,"p_user_id": string }; Returns: undefined
                            },
+"start_session":
+{ Args: { "p_session_id": string }; Returns: {
+              "auto_end_at": string | null,
+"created_at": string,
+"end_reason": string | null,
+"ended_at": string | null,
+"ended_by": string | null,
+"group_id": string,
+"id": string,
+"plan_id": string,
+"started_at": string | null,
+"started_by": string | null,
+"status": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "sessions"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "update_profile":
 { Args: { "p_campus_id": string,"p_display_name": string }; Returns: {
               "age_confirmed_at": string,
