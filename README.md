@@ -12,18 +12,27 @@ npm install
 npm run db:start     # local Supabase
 npm run db:reset     # apply migrations + seed
 npm run db:test      # RLS / schema tests
+npm run db:types     # regenerate app/src/services/database.types.ts after a migration
+npm run db:push      # apply migrations to the HOSTED project
 ```
+
+Supabase CLI v3 targets the **local** database by default. Commands meant for the hosted
+project need `--remote` (`npm run db:push` includes it). One-time setup:
+`npx supabase login` and `npx supabase link --project-ref <ref>`.
 
 Copy `.env.example` to `.env` for secrets. Never commit `.env`.
 
 ## App (Expo / React Native)
 
 Run from `/app`. Works on Windows; iOS builds happen in the cloud via EAS.
+Copy `app/.env.example` to `app/.env` (public Supabase URL + publishable key only).
 
 ```
 cd app
 npm install
-npx expo start          # dev server
+npx expo start --go     # open in Expo Go on your iPhone (add --tunnel on campus Wi-Fi)
 npm run typecheck
 npx expo lint
 ```
+
+Restart `expo start` after changing `app/.env`.
