@@ -1,20 +1,102 @@
-import { StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { router, Stack } from 'expo-router';
+import { useCallback } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
+import { Button } from '@/components/button';
+import { Icon } from '@/components/icon';
+import { Avatar, Row, Section } from '@/components/list';
+import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
-import { AppInfo } from '@/config/app-info';
+import { Spacing, TapTarget } from '@/constants/theme';
+import { useAuth } from '@/features/auth/auth-provider';
+import { memberCountLabel, roleLabel } from '@/features/groups/format';
+import { useFocusLoad } from '@/hooks/use-focus-load';
+import { useTheme } from '@/hooks/use-theme';
+import { api } from '@/services';
 
-export default function HomeScreen() {
+export default function GroupsScreen() {
+  const theme = useTheme();
+  const { profile } = useAuth();
+  const load = useCallback(() => api.groups.listMine(), []);
+  const { data: groups, error, loading, reload } = useFocusLoad(load);
+
+  const actions = (
+    <>
+      <Button label="Create a group" icon="plus" onPress={() => router.push('/groups/new')} />
+      <Button label="Join with a code" icon="person.badge.plus" variant="secondary" onPress={() => router.push('/groups/join')} />
+    </>
+  );
+
   return (
-    <SafeAreaView style={styles.container}>
-      <ThemedText type="subtitle" accessibilityRole="header">
-        {AppInfo.displayName}
-      </ThemedText>
-      <ThemedText>Setup is working. Features coming in M1.</ThemedText>
-    </SafeAreaView>
+    <>
+      <Stack.Screen
+        options={{
+          headerRight: () => (
+            <Pressable
+              onPress={() => router.push('/settings')}
+              accessibilityRole="button"
+              accessibilityLabel="Settings"
+              hitSlop={12}
+              style={styles.headerButton}>
+              <Icon name="gearshape" color="primaryText" size={24} />
+            </Pressable>
+          ),
+        }}
+      />
+      <Screen hasHeader footer={groups && groups.length > 0 ? actions : undefined}>
+        {profile ? (
+          <ThemedText themeColor="textSecondary">Hey {profile.display_name}.</ThemedText>
+        ) : null}
+
+        {loading && !groups ? (
+          <ActivityIndicator color={theme.textSecondary} accessibilityLabel="Loading your groups" />
+        ) : null}
+
+        {error && !groups ? (
+          <View style={styles.block}>
+            <ThemedText themeColor="dangerText">{error}</ThemedText>
+            <Button label="Try again" variant="secondary" onPress={() => void reload()} />
+          </View>
+        ) : null}
+
+        {groups && groups.length === 0 ? (
+          <View style={styles.empty}>
+            <Icon name="person.3.fill" size={48} color="primaryText" />
+            <ThemedText type="heading" accessibilityRole="header" style={styles.center}>
+              Start with your people
+            </ThemedText>
+            <ThemedText themeColor="textSecondary" style={styles.center}>
+              Make a group for the friends you go out with, or join one with a code from a friend. Up to 10
+              people per group.
+            </ThemedText>
+            <View style={styles.emptyActions}>{actions}</View>
+          </View>
+        ) : null}
+
+        {groups && groups.length > 0 ? (
+          <Section>
+            {groups.map((g) => (
+              <Row
+                key={g.id}
+                title={g.name}
+                subtitle={memberCountLabel(g.memberCount)}
+                detail={g.myRole === 'member' ? undefined : roleLabel(g.myRole)}
+                leading={<Avatar name={g.name} />}
+                onPress={() => router.push({ pathname: '/groups/[id]', params: { id: g.id } })}
+                accessibilityHint="Opens the group"
+              />
+            ))}
+          </Section>
+        ) : null}
+      </Screen>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 24, gap: 12, justifyContent: 'center' },
+  headerButton: { minWidth: TapTarget - 12, minHeight: TapTarget - 12, alignItems: 'center', justifyContent: 'center' },
+  block: { gap: Spacing.three },
+  empty: { alignItems: 'center', gap: Spacing.three, paddingTop: Spacing.five },
+  emptyActions: { alignSelf: 'stretch', gap: Spacing.three, paddingTop: Spacing.three },
+  center: { textAlign: 'center' },
 });

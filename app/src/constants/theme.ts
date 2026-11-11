@@ -1,38 +1,55 @@
 /**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://unistyl.es/), etc.
+ * Semantic color tokens. Screens use these names, never raw hex values.
+ *
+ * Rules:
+ * - Red (`danger`) is reserved for SOS and destructive actions so it always reads as serious.
+ * - Designed dark-first: the app is used at night, outdoors, often with a dimmed screen.
+ * - Contrast (WCAG): every text token is >= 4.5:1 on background/surface/surfaceRaised in its
+ *   theme; onPrimary/onDanger are >= 4.8:1 on their fills. Re-check if you change a value.
  */
-
 import { Platform } from 'react-native';
 
 export const Colors = {
-  light: {
-    text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
-  },
   dark: {
-    text: '#ffffff',
-    background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
+    background: '#0B1220',
+    surface: '#151E2E',
+    surfaceRaised: '#1E293B',
+    border: '#475569',
+    text: '#F1F5F9',
+    textSecondary: '#A9B6C8',
+    primary: '#2563EB',
+    onPrimary: '#FFFFFF',
+    primaryText: '#8AB4FF',
+    danger: '#DC2626',
+    onDanger: '#FFFFFF',
+    dangerText: '#FF8A8A',
+    success: '#34D399',
+  },
+  light: {
+    background: '#F5F7FA',
+    surface: '#FFFFFF',
+    surfaceRaised: '#EDF1F6',
+    border: '#CBD5E1',
+    text: '#0B1220',
+    textSecondary: '#475467',
+    primary: '#2563EB',
+    onPrimary: '#FFFFFF',
+    primaryText: '#1D4ED8',
+    danger: '#DC2626',
+    onDanger: '#FFFFFF',
+    dangerText: '#B91C1C',
+    success: '#047857',
   },
 } as const;
 
 export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
+export type Theme = { [K in ThemeColor]: string };
 
 export const Fonts = Platform.select({
   ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
     sans: 'system-ui',
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
     serif: 'ui-serif',
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
     rounded: 'ui-rounded',
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
     mono: 'ui-monospace',
   },
   default: {
@@ -49,6 +66,7 @@ export const Fonts = Platform.select({
   },
 });
 
+/** 4pt rhythm. */
 export const Spacing = {
   half: 2,
   one: 4,
@@ -59,5 +77,9 @@ export const Spacing = {
   six: 64,
 } as const;
 
-export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
-export const MaxContentWidth = 800;
+export const Radius = { sm: 10, md: 14, lg: 20, pill: 999 } as const;
+
+/** Minimum height for anything tappable. Apple's minimum is 44pt; we go bigger. */
+export const TapTarget = 56;
+
+export const MaxContentWidth = 640;
