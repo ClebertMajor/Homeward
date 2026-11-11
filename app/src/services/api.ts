@@ -60,8 +60,47 @@ export interface GroupsApi {
   removeMember(groupId: string, userId: string): Promise<void>;
 }
 
+export type Plan = Tables['plans']['Row'];
+export type SessionStatus = 'scheduled' | 'active' | 'ended' | 'canceled';
+export type SessionEndReason = 'ended_by_admin' | 'everyone_left' | 'timed_out';
+
+export type Session = Omit<Tables['sessions']['Row'], 'status' | 'end_reason'> & {
+  status: SessionStatus;
+  end_reason: SessionEndReason | null;
+};
+
+/** A session together with its plan (what the group sees in lists). */
+export type SessionWithPlan = Session & { plan: Plan };
+
+export type SessionParticipant = { userId: string; displayName: string; joinedAt: string };
+
+export interface SessionsApi {
+  /** Active and upcoming (scheduled) sessions for a group, soonest first. */
+  listOpen(groupId: string): Promise<SessionWithPlan[]>;
+  /** Group ids (from the given list) that have a session going right now. */
+  activeGroupIds(groupIds: string[]): Promise<Set<string>>;
+  get(sessionId: string): Promise<SessionWithPlan | null>;
+  /** People currently in the session (not those who left). */
+  listParticipants(sessionId: string): Promise<SessionParticipant[]>;
+  createPlan(input: {
+    groupId: string;
+    title: string;
+    placeName: string | null;
+    startsAt: Date;
+    expectedEndAt: Date;
+  }): Promise<Session>;
+  start(sessionId: string): Promise<Session>;
+  join(sessionId: string): Promise<void>;
+  leave(sessionId: string): Promise<void>;
+  /** Owners/admins only: ends it for everyone. */
+  end(sessionId: string): Promise<void>;
+  /** Creator or owner/admin, before it starts. */
+  cancel(sessionId: string): Promise<void>;
+}
+
 export interface Api {
   auth: AuthApi;
   profiles: ProfileApi;
   groups: GroupsApi;
+  sessions: SessionsApi;
 }

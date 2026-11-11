@@ -1,6 +1,17 @@
 // Supabase-backed implementation of Api. All writes go through server functions
 // (RPC) that enforce the rules; reads are limited by Row Level Security.
-import type { Api, AuthUser, GroupMember, GroupRole } from './api';
+import type {
+  Api,
+  AuthUser,
+  GroupMember,
+  GroupRole,
+  Plan,
+  Session,
+  SessionEndReason,
+  SessionStatus,
+  SessionWithPlan,
+} from './api';
+import type { Database } from './database.types';
 import { toApiError } from './errors';
 import { supabase } from './supabase';
 
@@ -204,4 +215,112 @@ export const supabaseApi: Api = {
       check(await supabase.rpc('remove_member', { p_group_id: groupId, p_user_id: userId }));
     },
   },
+
+  sessions: {
+    async listOpen(groupId) {
+      const rows = unwrap(
+        await supabase
+          .from('sessions')
+          .select('*, plan:plans(*)')
+          .eq('group_id', groupId)
+          .in('status', ['scheduled', 'active']),
+      );
+      return rows
+        .flatMap((r) => toSessionWithPlan(r))
+        .sort((a, b) =>
+          a.status !== b.status
+            ? a.status === 'active'
+              ? -1
+              : 1
+            : new Date(a.plan.starts_at).getTime() - new Date(b.plan.starts_at).getTime(),
+        );
+    },
+    async activeGroupIds(groupIds) {
+      if (groupIds.length === 0) return new Set();
+      const rows = unwrap(
+        await supabase.from('sessions').select('group_id').eq('status', 'active').in('group_id', groupIds),
+      );
+      return new Set(rows.map((r) => r.group_id));
+    },
+    async get(sessionId) {
+      const row = unwrapMaybe(
+        await supabase.from('sessions').select('*, plan:plans(*)').eq('id', sessionId).maybeSingle(),
+      );
+      return row ? (toSessionWithPlan(row)[0] ?? null) : null;
+    },
+    async listParticipants(sessionId) {
+      const rows = unwrap(
+        await supabase
+          .from('session_participants')
+          .select('user_id, joined_at')
+          .eq('session_id', sessionId)
+          .is('left_at', null)
+          .order('joined_at'),
+      );
+      if (rows.length === 0) return [];
+      const profiles = unwrap(
+        await supabase
+          .from('profiles')
+          .select('id, display_name')
+          .in(
+            'id',
+            rows.map((r) => r.user_id),
+          ),
+      );
+      const names = new Map(profiles.map((p) => [p.id, p.display_name]));
+      return rows.map((r) => ({
+        userId: r.user_id,
+        displayName: names.get(r.user_id) ?? 'Someone',
+        joinedAt: r.joined_at,
+      }));
+    },
+    async createPlan({ groupId, title, placeName, startsAt, expectedEndAt }) {
+      const row = unwrap(
+        await supabase.rpc('create_plan', {
+          p_group_id: groupId,
+          p_title: title,
+          // Empty string means "no place"; the server stores it as null.
+          p_place_name: placeName ?? '',
+          p_starts_at: startsAt.toISOString(),
+          p_expected_end_at: expectedEndAt.toISOString(),
+        }),
+      );
+      return toSession(row);
+    },
+    async start(sessionId) {
+      return toSession(unwrap(await supabase.rpc('start_session', { p_session_id: sessionId })));
+    },
+    async join(sessionId) {
+      check(await supabase.rpc('join_session', { p_session_id: sessionId }));
+    },
+    async leave(sessionId) {
+      check(await supabase.rpc('leave_session', { p_session_id: sessionId }));
+    },
+    async end(sessionId) {
+      check(await supabase.rpc('end_session', { p_session_id: sessionId }));
+    },
+    async cancel(sessionId) {
+      check(await supabase.rpc('cancel_plan', { p_session_id: sessionId }));
+    },
+  },
 };
+
+// ---------------------------------------------------------------------------
+// Row mapping (narrow DB strings to the app's union types)
+// ---------------------------------------------------------------------------
+
+const STATUSES: readonly SessionStatus[] = ['scheduled', 'active', 'ended', 'canceled'];
+const END_REASONS: readonly SessionEndReason[] = ['ended_by_admin', 'everyone_left', 'timed_out'];
+
+function toSession(row: Database['public']['Tables']['sessions']['Row']): Session {
+  const status = STATUSES.find((s) => s === row.status);
+  if (!status) throw toApiError({ message: 'unknown' });
+  return { ...row, status, end_reason: END_REASONS.find((r) => r === row.end_reason) ?? null };
+}
+
+function toSessionWithPlan(
+  row: Database['public']['Tables']['sessions']['Row'] & { plan: Plan | null },
+): SessionWithPlan[] {
+  const { plan, ...session } = row;
+  return plan ? [{ ...toSession(session), plan }] : [];
+}

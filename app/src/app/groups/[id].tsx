@@ -19,6 +19,7 @@ import {
   roleLabel,
   spokenInviteCode,
 } from '@/features/groups/format';
+import { formatTime, formatWhen } from '@/features/plans/format';
 import { useFocusLoad } from '@/hooks/use-focus-load';
 import { useTheme } from '@/hooks/use-theme';
 import { api, toApiError, type GroupMember } from '@/services';
@@ -30,10 +31,14 @@ export default function GroupScreen() {
   const [busy, setBusy] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const [group, members] = await Promise.all([api.groups.get(id), api.groups.listMembers(id)]);
+    const [group, members, sessions] = await Promise.all([
+      api.groups.get(id),
+      api.groups.listMembers(id),
+      api.sessions.listOpen(id),
+    ]);
     const myRole = members.find((m) => m.userId === user?.id)?.role ?? null;
     const invites = myRole && canManageInvites(myRole) ? await api.groups.listActiveInvites(id) : [];
-    return { group, members, myRole, invite: invites[0] ?? null };
+    return { group, members, myRole, invite: invites[0] ?? null, sessions };
   }, [id, user?.id]);
   const { data, error, loading, reload } = useFocusLoad(load);
 
@@ -64,7 +69,9 @@ export default function GroupScreen() {
     );
   }
 
-  const { group, members, myRole, invite } = data;
+  const { group, members, myRole, invite, sessions } = data;
+  const activeSession = sessions.find((s) => s.status === 'active');
+  const upcoming = sessions.filter((s) => s.status === 'scheduled');
   if (!group || !myRole) {
     // Removed from the group, or it no longer exists.
     return (
@@ -154,10 +161,38 @@ export default function GroupScreen() {
   return (
     <>
       <Stack.Screen options={{ title: groupName }} />
-      <Screen hasHeader>
+      <Screen hasHeader onRefresh={reload}>
         <ThemedText themeColor="textSecondary">
           {members.length} of {MAX_GROUP_MEMBERS} people · You’re {myRole === 'member' ? 'a member' : `the ${roleLabel(myRole).toLowerCase()}`}
         </ThemedText>
+
+        <Section title="Tonight">
+          {activeSession ? (
+            <Row
+              title={`Out now: ${activeSession.plan.title}`}
+              subtitle={[activeSession.plan.place_name, `Started ${formatTime(activeSession.started_at ?? activeSession.plan.starts_at)}`]
+                .filter(Boolean)
+                .join(' · ')}
+              icon="moon.stars.fill"
+              onPress={() => router.push({ pathname: '/sessions/[id]', params: { id: activeSession.id } })}
+              accessibilityHint="See who’s in, or join"
+            />
+          ) : null}
+          {upcoming.map((s) => (
+            <Row
+              key={s.id}
+              title={s.plan.title}
+              subtitle={[formatWhen(s.plan.starts_at), s.plan.place_name].filter(Boolean).join(' · ')}
+              icon="calendar"
+              onPress={() => router.push({ pathname: '/sessions/[id]', params: { id: s.id } })}
+            />
+          ))}
+          <Row
+            title={activeSession || upcoming.length > 0 ? 'Plan another night' : 'Plan a night out'}
+            icon="plus.circle.fill"
+            onPress={() => router.push({ pathname: '/plans/new', params: { groupId } })}
+          />
+        </Section>
 
         {isManager ? (
           <Section
