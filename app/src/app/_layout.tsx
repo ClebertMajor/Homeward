@@ -1,14 +1,18 @@
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider, type Theme as NavTheme } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect } from 'react';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect, useMemo } from 'react';
 import { useColorScheme } from 'react-native';
 
+import { Colors } from '@/constants/theme';
 import { AuthProvider, useAuth } from '@/features/auth/auth-provider';
+import { useTheme } from '@/hooks/use-theme';
 
 void SplashScreen.preventAutoHideAsync();
 
 function RootNavigator() {
   const { status } = useAuth();
+  const theme = useTheme();
 
   useEffect(() => {
     if (status !== 'loading') void SplashScreen.hideAsync();
@@ -17,7 +21,17 @@ function RootNavigator() {
   // Each screen is reachable only in the matching auth state; Expo Router
   // redirects automatically when the state changes.
   return (
-    <Stack screenOptions={{ headerShown: false }}>
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        headerStyle: { backgroundColor: theme.background },
+        headerTintColor: theme.primaryText,
+        headerTitleStyle: { color: theme.text },
+        headerLargeTitleStyle: { color: theme.text },
+        headerShadowVisible: false,
+        headerBackButtonDisplayMode: 'minimal',
+        contentStyle: { backgroundColor: theme.background },
+      }}>
       <Stack.Protected guard={status === 'signedOut'}>
         <Stack.Screen name="sign-in" />
       </Stack.Protected>
@@ -28,16 +42,44 @@ function RootNavigator() {
         <Stack.Screen name="retry" />
       </Stack.Protected>
       <Stack.Protected guard={status === 'ready'}>
-        <Stack.Screen name="index" />
+        <Stack.Screen name="index" options={{ headerShown: true, title: 'Your groups', headerLargeTitle: true }} />
+        <Stack.Screen name="groups/[id]" options={{ headerShown: true, title: '' }} />
+        <Stack.Screen
+          name="groups/new"
+          options={{ headerShown: true, title: 'New group', presentation: 'modal' }}
+        />
+        <Stack.Screen
+          name="groups/join"
+          options={{ headerShown: true, title: 'Join a group', presentation: 'modal' }}
+        />
+        <Stack.Screen name="settings" options={{ headerShown: true, title: 'Settings' }} />
       </Stack.Protected>
     </Stack>
   );
 }
 
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
+  const scheme = useColorScheme();
+  const navTheme = useMemo<NavTheme>(() => {
+    const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
+    const c = scheme === 'dark' ? Colors.dark : Colors.light;
+    return {
+      ...base,
+      colors: {
+        ...base.colors,
+        primary: c.primaryText,
+        background: c.background,
+        card: c.background,
+        text: c.text,
+        border: c.border,
+        notification: c.danger,
+      },
+    };
+  }, [scheme]);
+
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+    <ThemeProvider value={navTheme}>
+      <StatusBar style="auto" />
       <AuthProvider>
         <RootNavigator />
       </AuthProvider>

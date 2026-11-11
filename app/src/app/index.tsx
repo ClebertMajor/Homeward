@@ -1,56 +1,102 @@
-// Temporary home screen for M1 step 2 (sign-in plumbing). Replaced by the
-// groups screens in step 3.
-import { useState } from 'react';
-import { Alert, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { router, Stack } from 'expo-router';
+import { useCallback } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
+import { Icon } from '@/components/icon';
+import { Avatar, Row, Section } from '@/components/list';
+import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { AppInfo } from '@/config/app-info';
+import { Spacing, TapTarget } from '@/constants/theme';
 import { useAuth } from '@/features/auth/auth-provider';
-import { api, toApiError } from '@/services';
+import { memberCountLabel, roleLabel } from '@/features/groups/format';
+import { useFocusLoad } from '@/hooks/use-focus-load';
+import { useTheme } from '@/hooks/use-theme';
+import { api } from '@/services';
 
-export default function HomeScreen() {
+export default function GroupsScreen() {
+  const theme = useTheme();
   const { profile } = useAuth();
-  const [busy, setBusy] = useState(false);
+  const load = useCallback(() => api.groups.listMine(), []);
+  const { data: groups, error, loading, reload } = useFocusLoad(load);
 
-  function confirmDelete() {
-    Alert.alert(
-      'Delete your account?',
-      'This removes your profile and takes you out of all your groups. It can’t be undone.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: () => {
-            setBusy(true);
-            api.profiles.deleteMyAccount().catch((e: unknown) => {
-              Alert.alert('Couldn’t delete', toApiError(e).message);
-              setBusy(false);
-            });
-          },
-        },
-      ],
-    );
-  }
+  const actions = (
+    <>
+      <Button label="Create a group" icon="plus" onPress={() => router.push('/groups/new')} />
+      <Button label="Join with a code" icon="person.badge.plus" variant="secondary" onPress={() => router.push('/groups/join')} />
+    </>
+  );
 
   return (
-    <ThemedView style={styles.flex}>
-      <SafeAreaView style={styles.container}>
-        <ThemedText type="subtitle" accessibilityRole="header">
-          {AppInfo.displayName}
-        </ThemedText>
-        <ThemedText>Hi {profile?.display_name}. You’re signed in. Groups are coming next.</ThemedText>
-        <Button label="Sign out" variant="secondary" onPress={() => void api.auth.signOut()} disabled={busy} />
-        <Button label="Delete account" variant="danger" onPress={confirmDelete} busy={busy} />
-      </SafeAreaView>
-    </ThemedView>
+    <>
+      <Stack.Screen
+        options={{
+          headerRight: () => (
+            <Pressable
+              onPress={() => router.push('/settings')}
+              accessibilityRole="button"
+              accessibilityLabel="Settings"
+              hitSlop={12}
+              style={styles.headerButton}>
+              <Icon name="gearshape" color="primaryText" size={24} />
+            </Pressable>
+          ),
+        }}
+      />
+      <Screen hasHeader footer={groups && groups.length > 0 ? actions : undefined}>
+        {profile ? (
+          <ThemedText themeColor="textSecondary">Hey {profile.display_name}.</ThemedText>
+        ) : null}
+
+        {loading && !groups ? (
+          <ActivityIndicator color={theme.textSecondary} accessibilityLabel="Loading your groups" />
+        ) : null}
+
+        {error && !groups ? (
+          <View style={styles.block}>
+            <ThemedText themeColor="dangerText">{error}</ThemedText>
+            <Button label="Try again" variant="secondary" onPress={() => void reload()} />
+          </View>
+        ) : null}
+
+        {groups && groups.length === 0 ? (
+          <View style={styles.empty}>
+            <Icon name="person.3.fill" size={48} color="primaryText" />
+            <ThemedText type="heading" accessibilityRole="header" style={styles.center}>
+              Start with your people
+            </ThemedText>
+            <ThemedText themeColor="textSecondary" style={styles.center}>
+              Make a group for the friends you go out with, or join one with a code from a friend. Up to 10
+              people per group.
+            </ThemedText>
+            <View style={styles.emptyActions}>{actions}</View>
+          </View>
+        ) : null}
+
+        {groups && groups.length > 0 ? (
+          <Section>
+            {groups.map((g) => (
+              <Row
+                key={g.id}
+                title={g.name}
+                subtitle={memberCountLabel(g.memberCount)}
+                detail={g.myRole === 'member' ? undefined : roleLabel(g.myRole)}
+                leading={<Avatar name={g.name} />}
+                onPress={() => router.push({ pathname: '/groups/[id]', params: { id: g.id } })}
+                accessibilityHint="Opens the group"
+              />
+            ))}
+          </Section>
+        ) : null}
+      </Screen>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  container: { flex: 1, padding: 24, gap: 16, justifyContent: 'center' },
+  headerButton: { minWidth: TapTarget - 12, minHeight: TapTarget - 12, alignItems: 'center', justifyContent: 'center' },
+  block: { gap: Spacing.three },
+  empty: { alignItems: 'center', gap: Spacing.three, paddingTop: Spacing.five },
+  emptyActions: { alignSelf: 'stretch', gap: Spacing.three, paddingTop: Spacing.three },
+  center: { textAlign: 'center' },
 });

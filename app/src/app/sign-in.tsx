@@ -1,22 +1,26 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
+import { Icon } from '@/components/icon';
+import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
+import { Radius, Spacing } from '@/constants/theme';
 import { AppInfo } from '@/config/app-info';
+import { useTheme } from '@/hooks/use-theme';
 import { api, toApiError } from '@/services';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function SignInScreen() {
+  const theme = useTheme();
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [step, setStep] = useState<'email' | 'code'>('email');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   async function sendCode() {
     if (!EMAIL_RE.test(email.trim())) {
@@ -27,6 +31,7 @@ export default function SignInScreen() {
     setError(null);
     try {
       await api.auth.sendCode(email);
+      if (step === 'code') setNotice('New code sent.');
       setStep('code');
     } catch (e) {
       setError(toApiError(e).message);
@@ -38,6 +43,7 @@ export default function SignInScreen() {
   async function verify() {
     setBusy(true);
     setError(null);
+    setNotice(null);
     try {
       await api.auth.verifyCode(email, code);
       // Success: AuthProvider sees the new session and the router moves on.
@@ -47,69 +53,94 @@ export default function SignInScreen() {
     }
   }
 
-  return (
-    <ThemedView style={styles.flex}>
-      <SafeAreaView style={styles.flex}>
-        <KeyboardAvoidingView behavior="padding" style={styles.flex}>
-          <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-            <ThemedText type="subtitle" accessibilityRole="header">
-              {AppInfo.displayName}
-            </ThemedText>
+  const footer =
+    step === 'email' ? (
+      <Button label="Send code" onPress={sendCode} busy={busy} />
+    ) : (
+      <>
+        <Button label="Sign in" onPress={verify} busy={busy} disabled={code.length < 6} />
+        <View style={styles.secondaryRow}>
+          <View style={styles.flex}>
+            <Button label="New code" variant="secondary" onPress={sendCode} disabled={busy} />
+          </View>
+          <View style={styles.flex}>
+            <Button
+              label="Change email"
+              variant="secondary"
+              onPress={() => {
+                setStep('email');
+                setCode('');
+                setError(null);
+                setNotice(null);
+              }}
+              disabled={busy}
+            />
+          </View>
+        </View>
+      </>
+    );
 
-            {step === 'email' ? (
-              <>
-                <ThemedText>Sign in or create an account with your email. We’ll send you a code.</ThemedText>
-                <TextField
-                  label="Email"
-                  value={email}
-                  onChangeText={setEmail}
-                  error={error}
-                  autoCapitalize="none"
-                  autoComplete="email"
-                  keyboardType="email-address"
-                  textContentType="emailAddress"
-                  returnKeyType="send"
-                  onSubmitEditing={sendCode}
-                />
-                <Button label="Send code" onPress={sendCode} busy={busy} />
-              </>
-            ) : (
-              <>
-                <ThemedText>Enter the code we sent to {email.trim()}.</ThemedText>
-                <TextField
-                  label="Code"
-                  value={code}
-                  onChangeText={(t) => setCode(t.replace(/\D/g, ''))}
-                  error={error}
-                  keyboardType="number-pad"
-                  textContentType="oneTimeCode"
-                  autoComplete="one-time-code"
-                  maxLength={10}
-                  returnKeyType="done"
-                  onSubmitEditing={verify}
-                />
-                <Button label="Sign in" onPress={verify} busy={busy} disabled={code.length < 6} />
-                <Button label="Send a new code" variant="secondary" onPress={sendCode} disabled={busy} />
-                <Button
-                  label="Use a different email"
-                  variant="secondary"
-                  onPress={() => {
-                    setStep('email');
-                    setCode('');
-                    setError(null);
-                  }}
-                  disabled={busy}
-                />
-              </>
-            )}
-          </ScrollView>
-        </KeyboardAvoidingView>
-      </SafeAreaView>
-    </ThemedView>
+  return (
+    <Screen centered footer={footer}>
+      <View style={[styles.badge, { backgroundColor: theme.surfaceRaised }]}>
+        <Icon name="house.fill" size={32} color="primaryText" />
+      </View>
+
+      {step === 'email' ? (
+        <View style={styles.block}>
+          <ThemedText type="title" accessibilityRole="header">
+            {AppInfo.displayName}
+          </ThemedText>
+          <ThemedText themeColor="textSecondary">
+            Look out for each other on nights out. Sign in or create an account with your email.
+          </ThemedText>
+          <TextField
+            label="Email"
+            value={email}
+            onChangeText={setEmail}
+            error={error}
+            hint="We’ll email you a sign-in code. No password needed."
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="email"
+            keyboardType="email-address"
+            textContentType="emailAddress"
+            returnKeyType="send"
+            onSubmitEditing={sendCode}
+          />
+        </View>
+      ) : (
+        <View style={styles.block}>
+          <ThemedText type="title" accessibilityRole="header">
+            Check your email
+          </ThemedText>
+          <ThemedText themeColor="textSecondary">
+            We sent a code to <ThemedText type="defaultBold">{email.trim()}</ThemedText>. It can take a minute. Check
+            spam if you don’t see it.
+          </ThemedText>
+          <TextField
+            label="Code"
+            value={code}
+            onChangeText={(t) => setCode(t.replace(/\D/g, ''))}
+            error={error}
+            hint={notice ?? undefined}
+            large
+            keyboardType="number-pad"
+            textContentType="oneTimeCode"
+            autoComplete="one-time-code"
+            maxLength={10}
+            returnKeyType="done"
+            onSubmitEditing={verify}
+          />
+        </View>
+      )}
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  container: { flexGrow: 1, padding: 24, gap: 16, justifyContent: 'center' },
+  block: { gap: Spacing.three },
+  badge: { width: 64, height: 64, borderRadius: Radius.lg, alignItems: 'center', justifyContent: 'center' },
+  secondaryRow: { flexDirection: 'row', gap: Spacing.three },
 });

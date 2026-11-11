@@ -1,36 +1,70 @@
-// Basic labeled text input. Visual design gets a full pass in M1 step 3.
-import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { useState } from 'react';
+import { StyleSheet, TextInput, useColorScheme, View, type TextInputProps } from 'react-native';
 
+import { ThemedText } from '@/components/themed-text';
+import { Radius, Spacing, TapTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
-type Props = Omit<TextInputProps, 'style'> & { label: string; error?: string | null };
+type Props = Omit<TextInputProps, 'style'> & {
+  label: string;
+  /** Helper text shown under the field. */
+  hint?: string;
+  error?: string | null;
+  large?: boolean;
+};
 
-export function TextField({ label, error, ...input }: Props) {
+export function TextField({ label, hint, error, large, ...input }: Props) {
   const theme = useTheme();
+  const scheme = useColorScheme();
+  const [focused, setFocused] = useState(false);
+  const borderColor = error ? theme.danger : focused ? theme.primary : theme.border;
+
   return (
     <View style={styles.wrap}>
-      <Text style={[styles.label, { color: theme.text }]}>{label}</Text>
+      <ThemedText type="smallBold">{label}</ThemedText>
       <TextInput
         accessibilityLabel={label}
+        accessibilityHint={hint}
         placeholderTextColor={theme.textSecondary}
+        selectionColor={theme.primary}
+        keyboardAppearance={scheme === 'dark' ? 'dark' : 'light'}
+        {...input}
+        onFocus={(e) => {
+          setFocused(true);
+          input.onFocus?.(e);
+        }}
+        onBlur={(e) => {
+          setFocused(false);
+          input.onBlur?.(e);
+        }}
         style={[
           styles.input,
-          { color: theme.text, backgroundColor: theme.backgroundElement, borderColor: error ? '#DC2626' : 'transparent' },
+          large && styles.large,
+          { color: theme.text, backgroundColor: theme.surface, borderColor },
         ]}
-        {...input}
       />
       {error ? (
-        <Text accessibilityLiveRegion="polite" style={styles.error}>
+        <ThemedText type="small" themeColor="dangerText" accessibilityLiveRegion="polite">
           {error}
-        </Text>
+        </ThemedText>
+      ) : hint ? (
+        <ThemedText type="small" themeColor="textSecondary">
+          {hint}
+        </ThemedText>
       ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: 6 },
-  label: { fontSize: 16, fontWeight: '600' },
-  input: { minHeight: 56, borderRadius: 14, borderWidth: 2, paddingHorizontal: 16, fontSize: 18 },
-  error: { color: '#DC2626', fontSize: 15 },
+  wrap: { gap: Spacing.two },
+  input: {
+    minHeight: TapTarget,
+    borderRadius: Radius.md,
+    borderWidth: 2,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.three,
+    fontSize: 18,
+  },
+  large: { fontSize: 28, letterSpacing: 4, textAlign: 'center', fontWeight: '600' },
 });
