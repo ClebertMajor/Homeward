@@ -24,7 +24,7 @@ Goal: resolve open decisions and start everything with external wait times.
 - [x] `campuses` table + LSU seed migration (LSUPD 225-578-3231 verified on lsu.edu)
 - [ ] Trademark / App Store name availability check for "Homeward" (flag for lawyer)
 - [x] Supabase local + migrations workflow, `supabase test db` passing locally and in CI
-- [ ] Hosted Supabase staging project
+- [x] Hosted Supabase project (free tier; used for Expo Go testing)
 - [x] CI: DB/RLS tests, app typecheck + lint
 - [ ] CI: edge function tests (when the first function lands in M4)
 - [ ] Sentry wired up for the app and edge functions (with PII scrubbing for location / phone numbers)
@@ -38,16 +38,17 @@ Goal: resolve open decisions and start everything with external wait times.
 
 ---
 
-## M1 — Accounts and Groups
+## M1 — Accounts and Groups ✅ (done 2026-11-11)
 
-- [ ] **[server]** Auth (Sign in with Apple and/or phone), `profiles` table, 18+ age gate at signup
-- [ ] **[server]** `groups`, `group_members` (roles: owner/admin/member), `group_invites` (expiring invite links/codes)
-- [ ] **[server]** RLS on all tables + tests ("non-member cannot read group", "member cannot change roles", etc.)
-- [ ] **[server]** Leave group (instant), delete account + all user data
-- [ ] **[ios]** Onboarding, create/join group via invite link, member list, leave group, delete account
-- [ ] **[ios]** Accessibility baseline: Dynamic Type, VoiceOver labels, large tap targets
+- [x] **[server]** Auth: email one-time code (Sign in with Apple deferred until the paid Apple account), `profiles` table, 18+ age gate at signup (birth date checked server-side, not stored)
+- [x] **[server]** `groups`, `group_members` (roles: owner/admin/member), `group_invites` (8-char codes, 7-day expiry, revocable); 10-member cap
+- [x] **[server]** RLS on all tables + tests ("non-member cannot read group", "member cannot change roles", etc.)
+- [x] **[server]** Leave group (instant, ownership hand-off), delete account + all user data
+- [x] **[ios]** Onboarding, create/join group via invite code, member list, roles, leave group, delete account
+- [x] **[ios]** Accessibility baseline: Dynamic Type, VoiceOver labels, large tap targets
+- [ ] **Later:** Sign in with Apple; tappable invite links (need a dev build); transactional email provider on own domain (Gmail SMTP is dev-only)
 
-**Exit criteria:** two test accounts can form a group, one can leave, one can delete their account; RLS tests pass.
+**Exit criteria:** two test accounts can form a group, one can leave, one can delete their account; RLS tests pass. **Met** (verified on a physical iPhone via Expo Go).
 
 ---
 
