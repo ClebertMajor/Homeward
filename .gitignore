@@ -29,3 +29,6 @@ ios/Pods/
 xcuserdata/
 DerivedData/
 *.xcuserstate
+
+# Third-party Claude Code skills (installed locally, not committed)
+.claude/skills/ui-ux-pro-max/
