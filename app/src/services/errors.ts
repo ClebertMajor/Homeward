@@ -42,8 +42,17 @@ export function toApiError(error: unknown): ApiError {
   if (authCode === 'over_email_send_rate_limit' || e.status === 429) {
     return new ApiError('rate_limited', 'Too many tries. Wait a minute and try again.');
   }
-  if (/network request failed|fetch failed/i.test(raw) || e.name === 'AuthRetryableFetchError') {
+  if (/sending .*email/i.test(raw)) {
+    return new ApiError('email_failed', 'We couldn’t send the email right now. Try again in a minute.');
+  }
+  // supabase-js uses AuthRetryableFetchError for both "no connection" (status 0)
+  // and server errors (5xx); only the first is the user's connection.
+  const status = typeof e.status === 'number' ? e.status : undefined;
+  if (/network request failed|fetch failed/i.test(raw) || (e.name === 'AuthRetryableFetchError' && !status)) {
     return new ApiError('offline', 'Can’t reach the server. Check your connection.');
+  }
+  if (status !== undefined && status >= 500) {
+    return new ApiError('server', 'Our server had a problem. Try again in a minute.');
   }
   return new ApiError('unknown', 'Something went wrong. Try again.');
 }
