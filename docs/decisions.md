@@ -2,6 +2,13 @@
 
 Newest first. One entry per decision: what, why, date.
 
+## 2026-11-11 — Defer the Apple Developer account; develop with Expo Go
+The $99/yr Apple Developer Program is postponed to save cost. Day-to-day testing runs on a
+physical iPhone through Expo Go (free). Expo Go can't do background location, custom native
+modules (M8), or dependable push, so the account must be bought before M4 device testing
+(and is required for TestFlight/App Store). Consequence for M1: Sign in with Apple waits for
+the paid account; start with an auth method that works in Expo Go.
+
 ## 2026-11-06 — Critical Alerts deferred; use normal (Time Sensitive) alerts
 Critical Alerts need a special Apple entitlement with an uncertain approval process. MVP uses
 high-priority push with the Time Sensitive interruption level, plus SMS fallback for SOS.

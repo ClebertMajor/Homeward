@@ -143,7 +143,7 @@ Fill these in as the project takes shape.
 
 ```
 # App (run from /app)
-npx expo start                          # dev server (Expo Go / dev build)
+npx expo start --go                     # dev server for Expo Go on a real iPhone (add --tunnel on campus Wi-Fi)
 npx expo start --web --port 19006       # browser preview (dev only; Windows reserves ports 7232-8131 here, so not 8081)
 npm run typecheck && npx expo lint      # run before declaring work done
 npx expo-doctor                         # dependency/config check

@@ -19,7 +19,8 @@ Goal: resolve open decisions and start everything with external wait times.
 - [x] Create repo with layout from `CLAUDE.md` (`/app`, `/supabase`, `/docs`), `.gitignore`, `.env.example` (includes `APP_NAME`)
 - [x] Expo app in `/app`: iOS-only, min iOS 18.0, name in `app.config.ts`, `AppInfo.displayName`, feature folders
 - [x] Expo account + EAS project linked (`@claymajor/safetyapp`), `eas.json` build profiles, expo-dev-client
-- [ ] First development build installed on a physical iPhone (blocked on Apple Developer account)
+- [x] App runs on a physical iPhone via Expo Go (`npx expo start --go`; no Apple Developer account needed)
+- [ ] First development build installed on a physical iPhone (deferred: needs paid Apple Developer account, buy before M4 device testing)
 - [x] `campuses` table + LSU seed migration (LSUPD 225-578-3231 verified on lsu.edu)
 - [ ] Trademark / App Store name availability check for "Homeward" (flag for lawyer)
 - [x] Supabase local + migrations workflow, `supabase test db` passing locally and in CI
@@ -28,11 +29,12 @@ Goal: resolve open decisions and start everything with external wait times.
 - [ ] CI: edge function tests (when the first function lands in M4)
 - [ ] Sentry wired up for the app and edge functions (with PII scrubbing for location / phone numbers)
 - [ ] **Long-lead (start now):**
-  - [ ] Apple Developer account ($99/yr) and APNs key (Critical Alerts deferred to post-MVP)
   - [ ] Twilio account, **A2P 10DLC brand + campaign registration** (or toll-free verification) — flag for legal review
   - [ ] Legal review list: TCPA consent flow, data retention, privacy policy, 18+ age gate, terms
 
-**Exit criteria:** empty app installs on a physical iPhone via EAS, Supabase runs locally, SMS registration submitted.
+- [ ] **Deferred (buy before M4 device testing):** Apple Developer account ($99/yr) and APNs key (Critical Alerts deferred to post-MVP). Needed for push, background location, dev builds, TestFlight, App Store.
+
+**Exit criteria:** app runs on a physical iPhone via Expo Go, Supabase runs locally, SMS registration submitted.
 
 ---
 
