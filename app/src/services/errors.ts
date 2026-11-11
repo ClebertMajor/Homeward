@@ -1,0 +1,49 @@
+// Turns backend errors into short, friendly copy. Server functions raise stable
+// message keys (see supabase/migrations/*_profiles_and_groups.sql).
+
+const MESSAGES: Record<string, string> = {
+  age_requirement_not_met: 'You need to be 18 or older to use this app.',
+  invalid_birth_date: 'That birth date doesn’t look right.',
+  invalid_campus: 'Pick a campus from the list.',
+  profile_already_exists: 'You’re already set up.',
+  profile_required: 'Finish setting up your profile first.',
+  not_authenticated: 'You’re signed out. Sign in and try again.',
+  not_allowed: 'You don’t have permission to do that.',
+  invalid_invite: 'That code didn’t work. It may have expired. Ask for a new one.',
+  group_full: 'That group is full (10 people max).',
+  invalid_role_change: 'That role change isn’t allowed.',
+  not_a_member: 'That person isn’t in this group anymore.',
+  profile_not_found: 'We couldn’t find your profile.',
+};
+
+export class ApiError extends Error {
+  readonly code: string;
+  constructor(code: string, message: string) {
+    super(message);
+    this.name = 'ApiError';
+    this.code = code;
+  }
+}
+
+type ErrorLike = { message?: unknown; code?: unknown; status?: unknown; name?: unknown };
+
+/** Maps a Supabase/PostgREST/Auth error (or anything thrown) to an ApiError. */
+export function toApiError(error: unknown): ApiError {
+  if (error instanceof ApiError) return error;
+  const e: ErrorLike = typeof error === 'object' && error !== null ? (error as ErrorLike) : {};
+  const raw = typeof e.message === 'string' ? e.message : '';
+  const authCode = typeof e.code === 'string' ? e.code : '';
+
+  if (raw in MESSAGES) return new ApiError(raw, MESSAGES[raw] ?? raw);
+
+  if (authCode === 'otp_expired' || /token has expired or is invalid/i.test(raw)) {
+    return new ApiError('bad_code', 'That code is wrong or expired. Check it, or send a new one.');
+  }
+  if (authCode === 'over_email_send_rate_limit' || e.status === 429) {
+    return new ApiError('rate_limited', 'Too many tries. Wait a minute and try again.');
+  }
+  if (/network request failed|fetch failed/i.test(raw) || e.name === 'AuthRetryableFetchError') {
+    return new ApiError('offline', 'Can’t reach the server. Check your connection.');
+  }
+  return new ApiError('unknown', 'Something went wrong. Try again.');
+}
