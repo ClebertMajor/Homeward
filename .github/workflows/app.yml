@@ -24,6 +24,8 @@ jobs:
       - run: npm ci
       - name: Typecheck
         run: npm run typecheck
+      - name: Unit tests
+        run: npm test -- --ci
       - name: Lint
         run: npx expo lint
       - name: Expo doctor

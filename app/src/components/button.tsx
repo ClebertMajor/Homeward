@@ -1,23 +1,40 @@
-// Basic accessible button. Visual design gets a full pass in M1 step 3.
-import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
+import type { SymbolViewProps } from 'expo-symbols';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
+import { Icon } from '@/components/icon';
+import { ThemedText } from '@/components/themed-text';
+import { Radius, Spacing, TapTarget, type ThemeColor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+
+type Variant = 'primary' | 'secondary' | 'danger' | 'dangerQuiet';
 
 type Props = {
   label: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary' | 'danger';
+  variant?: Variant;
+  icon?: SymbolViewProps['name'];
   disabled?: boolean;
   busy?: boolean;
   accessibilityHint?: string;
 };
 
-export function Button({ label, onPress, variant = 'primary', disabled, busy, accessibilityHint }: Props) {
+const FILL: Record<Variant, ThemeColor> = {
+  primary: 'primary',
+  secondary: 'surfaceRaised',
+  danger: 'danger',
+  dangerQuiet: 'surfaceRaised',
+};
+const INK: Record<Variant, ThemeColor> = {
+  primary: 'onPrimary',
+  secondary: 'text',
+  danger: 'onDanger',
+  dangerQuiet: 'dangerText',
+};
+
+export function Button({ label, onPress, variant = 'primary', icon, disabled, busy, accessibilityHint }: Props) {
   const theme = useTheme();
-  const inactive = disabled || busy;
-  const bg =
-    variant === 'primary' ? '#2563EB' : variant === 'danger' ? '#DC2626' : theme.backgroundElement;
-  const fg = variant === 'secondary' ? theme.text : '#FFFFFF';
+  const inactive = Boolean(disabled || busy);
+  const ink = INK[variant];
 
   return (
     <Pressable
@@ -26,18 +43,34 @@ export function Button({ label, onPress, variant = 'primary', disabled, busy, ac
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={accessibilityHint}
-      accessibilityState={{ disabled: inactive, busy }}
+      accessibilityState={{ disabled: inactive, busy: Boolean(busy) }}
       style={({ pressed }) => [
         styles.base,
-        { backgroundColor: bg, opacity: inactive ? 0.5 : pressed ? 0.8 : 1 },
+        { backgroundColor: theme[FILL[variant]], opacity: inactive ? 0.45 : pressed ? 0.75 : 1 },
       ]}>
-      {busy ? <ActivityIndicator color={fg} /> : <Text style={[styles.label, { color: fg }]}>{label}</Text>}
+      {busy ? (
+        <ActivityIndicator color={theme[ink]} />
+      ) : (
+        <View style={styles.row}>
+          {icon ? <Icon name={icon} size={20} color={ink} /> : null}
+          <ThemedText type="defaultBold" themeColor={ink} style={styles.label}>
+            {label}
+          </ThemedText>
+        </View>
+      )}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  // 56pt tall: comfortably above Apple's 44pt minimum tap target.
-  base: { minHeight: 56, borderRadius: 14, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center' },
-  label: { fontSize: 18, fontWeight: '600' },
+  base: {
+    minHeight: TapTarget,
+    borderRadius: Radius.md,
+    paddingHorizontal: Spacing.four,
+    paddingVertical: Spacing.three,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  label: { textAlign: 'center', flexShrink: 1 },
 });
