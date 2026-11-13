@@ -102,10 +102,10 @@ Goal: resolve open decisions and start everything with external wait times.
 
 - [ ] **[server]** APNs sending from edge function (high-priority, Time Sensitive interruption level)
 - [ ] **[server]** Device token registration and cleanup
-- [ ] **[server]** Check-in scheduler running server-side (e.g., pg_cron → edge function) — never phone-driven
-- [ ] **[server]** Defaults: 45–60 min interval, 5 min grace, one snooze per session
-- [ ] **[server]** Escalation ladder: reminder push → louder reminder → night out notified with last known location
-- [ ] **[server]** Unit tests for escalation timing; idempotency (retries don't double-notify)
+- [x] **[server]** Check-in scheduler running server-side (pg_cron every minute, `private.process_check_ins`) — never phone-driven
+- [x] **[server]** Defaults: 45 min interval (host/co-host can set 45–60), 5 min grace, one 15-min snooze per night; per-person opt-out visible to the night
+- [x] **[server]** Escalation ladder: reminder at due → louder at +5 min → night out told at +10 min (app shows live shared location); "they're OK" when they check in; alerts queued in `notifications` outbox
+- [x] **[server]** Tests for escalation timing; idempotency (retries don't double-notify)
 - [ ] **[ios]** Check-in from notification action (no app open needed), snooze, check-in settings
 
 **Exit criteria:** a missed check-in escalates to the night out with the app killed on the user's phone.
