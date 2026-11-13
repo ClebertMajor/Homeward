@@ -8,11 +8,11 @@ Replace everything in [BRACKETS] and delete the "Open decisions" section once re
 **Homeward** (working name, see "Naming" below) is an iOS-first safety app for college students (18+). Friend groups plan a night out, check in on each other, optionally share live location, send an SOS to the group and an emergency contact, and get home with a prefilled ride-hail link.
 
 MVP features (nothing else without approval):
-1. Groups (accounts, invites, roles)
+1. Accounts, friends, and night-out invites (host + co-hosts; host approves invites from others). No standing crews/groups: the night out is the group.
 2. Shared plan (creates a "session" for the night)
 3. Periodic check-ins with server-side escalation
 4. Location sharing (opt-in, expires with the session)
-5. SOS alert (group push + SMS fallback + emergency contact SMS with tracking link)
+5. SOS alert (push to the night out's people + SMS fallback + emergency contact SMS with tracking link)
 6. Ride deep links (Uber/Lyft, destination prefilled)
 
 Out of scope for MVP: in-app chat, venue ratings, in-app ride booking, fall/stationary detection, audio recording, Android, location history.
@@ -71,10 +71,10 @@ These override convenience. If a task conflicts with one, stop and ask.
 - SOS delivery must have a fallback: push first, then SMS if not acknowledged.
 
 **Privacy and consent**
-- Location is shared only with members of the active session's group who have opted in.
+- Location is shared only with people in the same live night out, and only while the sharer has opted in.
 - Location sharing **always expires** when the session ends. Delete session location rows afterward. No location history in MVP.
 - Access control lives in the database (Row Level Security), not just in app code. Every table with user data has RLS enabled and tested.
-- Users can pause sharing (visible to the group), leave any group instantly, and delete their account and data.
+- Users can pause sharing (visible to the night out), leave any night out instantly, and delete their account and data.
 - Never log precise location, phone numbers, or message bodies in plain text logs or analytics.
 
 **Emergency contacts**
@@ -87,13 +87,13 @@ These override convenience. If a task conflicts with one, stop and ask.
 - 18+ age gate at signup.
 - Never imply guaranteed protection in copy. The app supports safety; it does not replace 911. The SOS screen offers one-tap 911 and the campus security number.
 - Tone is casual and non-judgmental. No drink counting, shaming, or lecturing.
-- Design against misuse: always show who can see you, keep "stop sharing with everyone" one tap, make leaving a group easy.
+- Design against misuse: always show who can see you, keep "stop sharing with everyone" one tap, make leaving a night out easy.
 
 ## Feature rules
 
 **Check-ins**
 - Defaults: 45-60 minute interval, 5-minute grace period, one snooze per session.
-- Escalation order: reminder push, louder reminder, group notified with last known location.
+- Escalation order: reminder push, louder reminder, the rest of the night out notified with last known location.
 
 **SOS**
 - Hold 2 seconds to arm, then a 5-second cancel window. Cancelled SOS sends nothing.
@@ -133,7 +133,7 @@ These override convenience. If a task conflicts with one, stop and ask.
 ## Testing
 
 - Unit tests for logic (escalation timing, session lifecycle, token expiry).
-- Database tests for RLS: for example, "a non-member cannot read this session's location", "a user cannot read another group's plans".
+- Database tests for RLS: for example, "a non-member cannot read this session's location", "a user cannot read a night out they're not in".
 - Edge function tests for SOS fan-out, SMS fallback, and the cancel window.
 - Claude cannot run the iOS app on this Windows machine and cannot verify background location, push notifications, Live Activities, or locked-phone SOS without a physical iPhone. Use EAS development builds on a real device. When a change touches these, say so explicitly and list what must be tested on a physical iPhone.
 
