@@ -2,9 +2,9 @@ import { ApiError, toApiError } from '../errors';
 
 describe('toApiError', () => {
   it('maps server message keys to friendly copy', () => {
-    const e = toApiError({ message: 'group_full' });
+    const e = toApiError({ message: 'night_full' });
     expect(e).toBeInstanceOf(ApiError);
-    expect(e.code).toBe('group_full');
+    expect(e.code).toBe('night_full');
     expect(e.message).toMatch(/full/i);
   });
 

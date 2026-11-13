@@ -52,7 +52,7 @@ export default function SettingsScreen() {
   function deleteAccount() {
     confirm(
       'Delete your account?',
-      'This deletes your profile and removes you from all your groups. If you own a group, someone else becomes the owner. This can’t be undone.',
+      'This deletes your profile, friends, and invites, and takes you out of any nights out. If you’re hosting, someone else becomes host. This can’t be undone.',
       'Delete account',
       () => {
         setBusy('delete');

@@ -9,18 +9,6 @@ export type Campus = Pick<
   'id' | 'name' | 'short_name' | 'security_phone' | 'security_phone_label'
 >;
 export type Profile = Tables['profiles']['Row'];
-export type Group = Tables['groups']['Row'];
-export type GroupRole = 'owner' | 'admin' | 'member';
-export type GroupInvite = Tables['group_invites']['Row'];
-
-export type GroupMember = {
-  userId: string;
-  displayName: string;
-  role: GroupRole;
-  joinedAt: string;
-};
-
-export type GroupSummary = Group & { myRole: GroupRole; memberCount: number };
 
 export type AuthUser = {
   id: string;
@@ -51,67 +39,127 @@ export interface ProfileApi {
   deleteMyAccount(): Promise<void>;
 }
 
-export interface GroupsApi {
-  listMine(): Promise<GroupSummary[]>;
-  get(groupId: string): Promise<Group | null>;
-  listMembers(groupId: string): Promise<GroupMember[]>;
-  create(name: string): Promise<Group>;
-  rename(groupId: string, name: string): Promise<Group>;
-  /** Only visible to owners and admins. */
-  listActiveInvites(groupId: string): Promise<GroupInvite[]>;
-  createInvite(groupId: string): Promise<GroupInvite>;
-  revokeInvite(inviteId: string): Promise<void>;
-  /** Returns the joined group's id. */
-  join(code: string): Promise<string>;
-  leave(groupId: string): Promise<void>;
-  setRole(groupId: string, userId: string, role: Exclude<GroupRole, 'owner'>): Promise<void>;
-  removeMember(groupId: string, userId: string): Promise<void>;
-}
+/** Someone you can see (name only). */
+export type Person = { userId: string; displayName: string };
+
+// ---------------------------------------------------------------------------
+// Nights out
+// ---------------------------------------------------------------------------
 
 export type Plan = Tables['plans']['Row'];
 export type SessionStatus = 'scheduled' | 'active' | 'ended' | 'canceled';
 export type SessionEndReason = 'ended_by_admin' | 'everyone_left' | 'timed_out';
+/** host and cohost are "managers": they end/cancel, remove people, and approve invites. */
+export type NightRole = 'host' | 'cohost' | 'member';
 
 export type Session = Omit<Tables['sessions']['Row'], 'status' | 'end_reason'> & {
   status: SessionStatus;
   end_reason: SessionEndReason | null;
 };
 
-/** A session together with its plan (what the group sees in lists). */
+/** A night out: its session (lifecycle) together with its plan (name, place, times). */
 export type SessionWithPlan = Session & { plan: Plan };
+
+/** A night you're in, for the home screen. */
+export type NightSummary = SessionWithPlan & { myRole: NightRole; peopleCount: number };
 
 export type LocationSharingState = 'off' | 'sharing' | 'paused';
 
-export type SessionParticipant = {
-  userId: string;
-  displayName: string;
+export type SessionParticipant = Person & {
+  role: NightRole;
   joinedAt: string;
   locationSharing: LocationSharingState;
 };
 
 export interface SessionsApi {
-  /** Active and upcoming (scheduled) sessions for a group, soonest first. */
-  listOpen(groupId: string): Promise<SessionWithPlan[]>;
-  /** Group ids (from the given list) that have a session going right now. */
-  activeGroupIds(groupIds: string[]): Promise<Set<string>>;
+  /** Live and upcoming nights you're in, live first, then soonest. */
+  listMine(): Promise<NightSummary[]>;
   get(sessionId: string): Promise<SessionWithPlan | null>;
-  /** People currently in the session (not those who left). */
+  /** People currently in the night (not those who left). */
   listParticipants(sessionId: string): Promise<SessionParticipant[]>;
-  createPlan(input: {
-    groupId: string;
-    title: string;
-    placeName: string | null;
-    startsAt: Date;
-    expectedEndAt: Date;
-  }): Promise<Session>;
+  /** You become the host. */
+  create(input: { title: string; placeName: string | null; startsAt: Date; expectedEndAt: Date }): Promise<Session>;
   start(sessionId: string): Promise<Session>;
-  join(sessionId: string): Promise<void>;
   leave(sessionId: string): Promise<void>;
-  /** Owners/admins only: ends it for everyone. */
+  /** Host/co-host: ends it for everyone. */
   end(sessionId: string): Promise<void>;
-  /** Creator or owner/admin, before it starts. */
+  /** Host/co-host, before it starts. */
   cancel(sessionId: string): Promise<void>;
+  /** Host only. */
+  setRole(sessionId: string, userId: string, role: Exclude<NightRole, 'host'>): Promise<void>;
+  /** Host removes anyone; co-hosts remove members. */
+  remove(sessionId: string, userId: string): Promise<void>;
 }
+
+// ---------------------------------------------------------------------------
+// Invites
+// ---------------------------------------------------------------------------
+
+/**
+ * awaiting_host: needs a host/co-host OK. pending: waiting for the invitee.
+ * The rest are closed.
+ */
+export type InviteStatus = 'awaiting_host' | 'pending' | 'accepted' | 'declined' | 'rejected' | 'canceled';
+
+export type NightInvite = {
+  id: string;
+  sessionId: string;
+  invitee: Person;
+  invitedBy: Person | null;
+  /** True for a join request made with someone's code (vs. an in-app invite). */
+  viaCode: boolean;
+  status: InviteStatus;
+  createdAt: string;
+};
+
+/** An invite addressed to you, with the night it's for. */
+export type InviteForMe = NightInvite & { night: SessionWithPlan };
+
+export type JoinResult = { sessionId: string; status: 'joined' | 'requested' };
+
+export interface InvitesApi {
+  /** Your personal code for a night you're in (created on first ask). */
+  myCode(sessionId: string): Promise<string>;
+  joinWithCode(code: string): Promise<JoinResult>;
+  /** Friends only. Returns how many new invites were sent. */
+  inviteFriends(sessionId: string, userIds: string[]): Promise<number>;
+  /** Open invites and join requests for a night you're in. */
+  listForNight(sessionId: string): Promise<NightInvite[]>;
+  /** In-app invites waiting for your answer, and your own join requests waiting for a host. */
+  listMine(): Promise<InviteForMe[]>;
+  respond(inviteId: string, accept: boolean): Promise<void>;
+  /** Host/co-host approves or turns down something waiting for them. */
+  review(inviteId: string, approve: boolean): Promise<void>;
+  /** Withdraw: whoever sent it, a host/co-host, or the requester. */
+  cancel(inviteId: string): Promise<void>;
+}
+
+// ---------------------------------------------------------------------------
+// Friends
+// ---------------------------------------------------------------------------
+
+export type FriendsOverview = {
+  friends: Person[];
+  /** Requests sent to you. */
+  incoming: Person[];
+  /** Requests you sent that are still open. */
+  outgoing: Person[];
+};
+
+export interface FriendsApi {
+  overview(): Promise<FriendsOverview>;
+  /** People from your recent nights out who aren't friends yet (and have no open request). */
+  suggestions(): Promise<Person[]>;
+  /** Only works for people you've been out with. */
+  request(userId: string): Promise<'pending' | 'accepted'>;
+  respond(userId: string, accept: boolean): Promise<void>;
+  /** Unfriend, or withdraw your request. */
+  remove(userId: string): Promise<void>;
+}
+
+// ---------------------------------------------------------------------------
+// Location
+// ---------------------------------------------------------------------------
 
 /** One person's latest point in a session (the server keeps no history). */
 export type SharedLocation = {
@@ -146,7 +194,8 @@ export interface LocationApi {
 export interface Api {
   auth: AuthApi;
   profiles: ProfileApi;
-  groups: GroupsApi;
   sessions: SessionsApi;
+  invites: InvitesApi;
+  friends: FriendsApi;
   location: LocationApi;
 }

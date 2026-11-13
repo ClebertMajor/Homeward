@@ -1,4 +1,4 @@
-import { router, Stack } from 'expo-router';
+import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
@@ -10,53 +10,103 @@ import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing, TapTarget } from '@/constants/theme';
 import { useAuth } from '@/features/auth/auth-provider';
 import { useLocationSharing } from '@/features/location/location-sharing-provider';
-import { memberCountLabel, roleLabel } from '@/features/groups/format';
+import { isManager, peopleCountLabel, roleLabel } from '@/features/nights/format';
+import { formatTime, formatWhen } from '@/features/plans/format';
 import { useFocusLoad } from '@/hooks/use-focus-load';
 import { useTheme } from '@/hooks/use-theme';
-import { api } from '@/services';
+import { api, type InviteForMe, type NightSummary } from '@/services';
 
-export default function GroupsScreen() {
+/** Re-check for new invites and requests while the home screen is open. */
+const POLL_MS = 30_000;
+
+function openNight(id: string) {
+  router.push({ pathname: '/sessions/[id]', params: { id } });
+}
+
+function nightSubtitle(n: NightSummary): string {
+  const when = n.status === 'active' ? `Out now since ${formatTime(n.started_at ?? n.plan.starts_at)}` : formatWhen(n.plan.starts_at);
+  return [when, n.plan.place_name, peopleCountLabel(n.peopleCount)].filter(Boolean).join(' · ');
+}
+
+function inviteTitle(i: InviteForMe): string {
+  if (i.status === 'awaiting_host') return `Asked to join ${i.night.plan.title}`;
+  return i.invitedBy ? `${i.invitedBy.displayName} invited you` : 'You’re invited';
+}
+
+function inviteSubtitle(i: InviteForMe): string {
+  if (i.status === 'awaiting_host') return 'Waiting for the host to let you in';
+  return [i.night.plan.title, i.night.status === 'active' ? 'Out now' : formatWhen(i.night.plan.starts_at)].join(' · ');
+}
+
+export default function HomeScreen() {
   const theme = useTheme();
   const { profile } = useAuth();
   const sharing = useLocationSharing();
   const load = useCallback(async () => {
-    const list = await api.groups.listMine();
-    const active = await api.sessions.activeGroupIds(list.map((g) => g.id));
-    return list.map((g) => ({ ...g, outNow: active.has(g.id) }));
+    const [nights, invites, friends] = await Promise.all([
+      api.sessions.listMine(),
+      api.invites.listMine(),
+      api.friends.overview(),
+    ]);
+    return { nights, invites, friendRequests: friends.incoming.length };
   }, []);
-  const { data: groups, error, loading, reload } = useFocusLoad(load);
+  const { data, error, loading, reload } = useFocusLoad(load);
+
+  useFocusEffect(
+    useCallback(() => {
+      const timer = setInterval(() => void reload(), POLL_MS);
+      return () => clearInterval(timer);
+    }, [reload]),
+  );
 
   const actions = (
     <>
-      <Button label="Create a group" icon="plus" onPress={() => router.push('/groups/new')} />
-      <Button label="Join with a code" icon="person.badge.plus" variant="secondary" onPress={() => router.push('/groups/join')} />
+      <Button label="Plan a night out" icon="moon.stars.fill" onPress={() => router.push('/plans/new')} />
+      <Button label="Join with a code" icon="ticket" variant="secondary" onPress={() => router.push('/join')} />
     </>
   );
+  const empty = data && data.nights.length === 0 && data.invites.length === 0;
 
   return (
     <>
       <Stack.Screen
         options={{
           headerRight: () => (
-            <Pressable
-              onPress={() => router.push('/settings')}
-              accessibilityRole="button"
-              accessibilityLabel="Settings"
-              hitSlop={12}
-              style={styles.headerButton}>
-              <Icon name="gearshape" color="primaryText" size={24} />
-            </Pressable>
+            <View style={styles.headerButtons}>
+              <Pressable
+                onPress={() => router.push('/friends')}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  data && data.friendRequests > 0 ? `Friends, ${data.friendRequests} new requests` : 'Friends'
+                }
+                hitSlop={12}
+                style={styles.headerButton}>
+                <Icon name="person.2" color="primaryText" size={24} />
+                {data && data.friendRequests > 0 ? (
+                  <View style={[styles.badge, { backgroundColor: theme.primary }]} />
+                ) : null}
+              </Pressable>
+              <Pressable
+                onPress={() => router.push('/settings')}
+                accessibilityRole="button"
+                accessibilityLabel="Settings"
+                hitSlop={12}
+                style={styles.headerButton}>
+                <Icon name="gearshape" color="primaryText" size={24} />
+              </Pressable>
+            </View>
           ),
         }}
       />
-      <Screen hasHeader onRefresh={reload} footer={groups && groups.length > 0 ? actions : undefined}>
-        {profile ? (
-          <ThemedText themeColor="textSecondary">Hey {profile.display_name}.</ThemedText>
-        ) : null}
+      <Screen hasHeader onRefresh={reload} footer={data && !empty ? actions : undefined}>
+        {profile ? <ThemedText themeColor="textSecondary">Hey {profile.display_name}.</ThemedText> : null}
 
         {sharing.sharingSessionIds.length > 0 ? (
-          <View style={[styles.sharing, { backgroundColor: theme.surface }]}>
-            <View style={styles.sharingHeader} accessible accessibilityLabel="You’re sharing your location with people in tonight’s night out.">
+          <View style={[styles.card, { backgroundColor: theme.surface }]}>
+            <View
+              style={styles.cardHeader}
+              accessible
+              accessibilityLabel="You’re sharing your location with people in tonight’s night out.">
               <Icon name="location.fill" color="success" />
               <ThemedText type="defaultBold" style={styles.flex}>
                 You’re sharing your location with people in tonight’s night out.
@@ -71,45 +121,73 @@ export default function GroupsScreen() {
           </View>
         ) : null}
 
-        {loading && !groups ? (
-          <ActivityIndicator color={theme.textSecondary} accessibilityLabel="Loading your groups" />
-        ) : null}
+        {loading && !data ? <ActivityIndicator color={theme.textSecondary} accessibilityLabel="Loading" /> : null}
 
-        {error && !groups ? (
+        {error && !data ? (
           <View style={styles.block}>
             <ThemedText themeColor="dangerText">{error}</ThemedText>
             <Button label="Try again" variant="secondary" onPress={() => void reload()} />
           </View>
         ) : null}
 
-        {groups && groups.length === 0 ? (
-          <View style={styles.empty}>
-            <Icon name="person.3.fill" size={48} color="primaryText" />
-            <ThemedText type="heading" accessibilityRole="header" style={styles.center}>
-              Start with your people
-            </ThemedText>
-            <ThemedText themeColor="textSecondary" style={styles.center}>
-              Make a group for the friends you go out with, or join one with a code from a friend. Up to 10
-              people per group.
-            </ThemedText>
-            <View style={styles.emptyActions}>{actions}</View>
-          </View>
+        {data && data.friendRequests > 0 ? (
+          <Section>
+            <Row
+              title={data.friendRequests === 1 ? '1 friend request' : `${data.friendRequests} friend requests`}
+              icon="person.badge.plus"
+              onPress={() => router.push('/friends')}
+            />
+          </Section>
         ) : null}
 
-        {groups && groups.length > 0 ? (
-          <Section>
-            {groups.map((g) => (
+        {data && data.invites.length > 0 ? (
+          <Section title="Invites">
+            {data.invites.map((i) => (
               <Row
-                key={g.id}
-                title={g.name}
-                subtitle={memberCountLabel(g.memberCount)}
-                detail={g.outNow ? 'Out now' : g.myRole === 'member' ? undefined : roleLabel(g.myRole)}
-                leading={<Avatar name={g.name} />}
-                onPress={() => router.push({ pathname: '/groups/[id]', params: { id: g.id } })}
-                accessibilityHint="Opens the group"
+                key={i.id}
+                title={inviteTitle(i)}
+                subtitle={inviteSubtitle(i)}
+                icon={i.status === 'awaiting_host' ? 'hourglass' : 'envelope.fill'}
+                onPress={() => openNight(i.sessionId)}
+                accessibilityHint={i.status === 'pending' ? 'Opens the invite to accept or decline' : 'Opens the night'}
               />
             ))}
           </Section>
+        ) : null}
+
+        {data && data.nights.length > 0 ? (
+          <Section title="Your nights">
+            {data.nights.map((n) => (
+              <Row
+                key={n.id}
+                title={n.plan.title}
+                subtitle={nightSubtitle(n)}
+                detail={isManager(n.myRole) ? roleLabel(n.myRole) : undefined}
+                leading={
+                  n.status === 'active' ? (
+                    <Icon name="moon.stars.fill" color="success" />
+                  ) : (
+                    <Avatar name={n.plan.title} />
+                  )
+                }
+                onPress={() => openNight(n.id)}
+              />
+            ))}
+          </Section>
+        ) : null}
+
+        {empty ? (
+          <View style={styles.empty}>
+            <Icon name="moon.stars.fill" size={48} color="primaryText" />
+            <ThemedText type="heading" accessibilityRole="header" style={styles.center}>
+              Going out?
+            </ThemedText>
+            <ThemedText themeColor="textSecondary" style={styles.center}>
+              Plan a night out and invite your people, or join one with a code from a friend. Up to 10 people per
+              night.
+            </ThemedText>
+            <View style={styles.emptyActions}>{actions}</View>
+          </View>
         ) : null}
       </Screen>
     </>
@@ -117,12 +195,14 @@ export default function GroupsScreen() {
 }
 
 const styles = StyleSheet.create({
+  headerButtons: { flexDirection: 'row', gap: Spacing.two },
   headerButton: { minWidth: TapTarget - 12, minHeight: TapTarget - 12, alignItems: 'center', justifyContent: 'center' },
+  badge: { position: 'absolute', top: 4, right: 2, width: 10, height: 10, borderRadius: 5 },
   block: { gap: Spacing.three },
+  flex: { flex: 1 },
+  card: { gap: Spacing.three, padding: Spacing.three, borderRadius: Radius.lg },
+  cardHeader: { flexDirection: 'row', gap: Spacing.two, alignItems: 'center' },
   empty: { alignItems: 'center', gap: Spacing.three, paddingTop: Spacing.five },
   emptyActions: { alignSelf: 'stretch', gap: Spacing.three, paddingTop: Spacing.three },
   center: { textAlign: 'center' },
-  flex: { flex: 1 },
-  sharing: { gap: Spacing.three, padding: Spacing.three, borderRadius: Radius.lg },
-  sharingHeader: { flexDirection: 'row', gap: Spacing.two, alignItems: 'center' },
 });

@@ -76,6 +76,7 @@ describe('who can see you', () => {
     userId,
     displayName,
     joinedAt: now.toISOString(),
+    role: 'member',
     locationSharing: 'off',
   });
 

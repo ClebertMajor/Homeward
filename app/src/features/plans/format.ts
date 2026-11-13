@@ -1,5 +1,5 @@
 // Pure helpers for plans and sessions (unit tested).
-import type { GroupRole, SessionEndReason, SessionWithPlan } from '@/services/api';
+import type { SessionEndReason } from '@/services/api';
 
 const HOUR = 3_600_000;
 
@@ -41,7 +41,7 @@ export function formatWhen(d: Date | string, now: Date = new Date()): string {
 export function endReasonLabel(reason: SessionEndReason | null): string {
   switch (reason) {
     case 'ended_by_admin':
-      return 'Ended by an owner or admin';
+      return 'Ended by the host';
     case 'everyone_left':
       return 'Ended when everyone left';
     case 'timed_out':
@@ -49,24 +49,4 @@ export function endReasonLabel(reason: SessionEndReason | null): string {
     default:
       return 'Ended';
   }
-}
-
-/** What the current user can do with a session (mirrors the server rules). */
-export function sessionActions(
-  session: Pick<SessionWithPlan, 'status'> & { plan: { created_by: string | null } },
-  myRole: GroupRole | null,
-  myUserId: string | null,
-  amIn: boolean,
-) {
-  const member = myRole !== null;
-  const manager = myRole === 'owner' || myRole === 'admin';
-  const active = session.status === 'active';
-  const scheduled = session.status === 'scheduled';
-  return {
-    canStart: member && scheduled,
-    canJoin: member && active && !amIn,
-    canLeave: active && amIn,
-    canEnd: manager && active,
-    canCancel: scheduled && (manager || (myUserId !== null && session.plan.created_by === myUserId)),
-  };
 }

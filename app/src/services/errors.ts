@@ -1,5 +1,5 @@
 // Turns backend errors into short, friendly copy. Server functions raise stable
-// message keys (see supabase/migrations/*_profiles_and_groups.sql).
+// message keys (see supabase/migrations/*.sql).
 
 const MESSAGES: Record<string, string> = {
   age_requirement_not_met: 'You need to be 18 or older to use this app.',
@@ -9,20 +9,25 @@ const MESSAGES: Record<string, string> = {
   profile_required: 'Finish setting up your profile first.',
   not_authenticated: 'You’re signed out. Sign in and try again.',
   not_allowed: 'You don’t have permission to do that.',
-  invalid_invite: 'That code didn’t work. It may have expired. Ask for a new one.',
-  group_full: 'That group is full (10 people max).',
+  invalid_invite: 'That code didn’t work. The night may be over, or the person who shared it left. Ask for a new one.',
+  night_full: 'That night out is full (10 people max).',
+  already_out: 'You’re already out with another night. Leave that one first.',
+  session_not_open: 'This night out is over.',
+  invite_not_open: 'That invite isn’t open anymore.',
+  not_friends: 'You can only invite friends in the app. Share your code with anyone else.',
+  invalid_invite_list: 'Pick up to 20 friends at a time.',
+  request_not_found: 'That friend request isn’t there anymore.',
   invalid_role_change: 'That role change isn’t allowed.',
-  not_a_member: 'That person isn’t in this group anymore.',
+  not_in_night: 'That person isn’t in this night anymore.',
   profile_not_found: 'We couldn’t find your profile.',
   invalid_plan_time: 'Check the times. A night out can run up to 18 hours, starting within the next 2 weeks.',
-  session_already_active: 'Your group already has a night going. End it before starting another.',
   session_not_active: 'This night out isn’t going right now.',
   session_not_startable: 'This plan can’t be started anymore.',
   invalid_sharing_state: 'That sharing option isn’t available.',
   not_in_session: 'Join tonight first, then you can share your location.',
   not_sharing: 'Location sharing is off for you right now.',
   invalid_location: 'Your phone’s location looked off, so it wasn’t sent.',
-  session_not_cancelable: 'This night already started, so it can’t be canceled. An owner or admin can end it.',
+  session_not_cancelable: 'This night already started, so it can’t be canceled. The host can end it instead.',
 };
 
 export class ApiError extends Error {

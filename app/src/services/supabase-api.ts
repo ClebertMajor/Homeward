@@ -3,9 +3,12 @@
 import type {
   Api,
   AuthUser,
-  GroupMember,
-  GroupRole,
+  InviteStatus,
+  JoinResult,
   LocationSharingState,
+  NightInvite,
+  NightRole,
+  Person,
   Plan,
   Session,
   SessionEndReason,
@@ -15,10 +18,6 @@ import type {
 import type { Database } from './database.types';
 import { toApiError } from './errors';
 import { supabase } from './supabase';
-
-function isRole(value: string): value is GroupRole {
-  return value === 'owner' || value === 'admin' || value === 'member';
-}
 
 type Result<T> = { data: T | null; error: unknown };
 
@@ -131,114 +130,35 @@ export const supabaseApi: Api = {
     },
   },
 
-  groups: {
+  sessions: {
     async listMine() {
       const userId = await requireUserId();
-      const mine = unwrap(
-        await supabase.from('group_members').select('role, groups(*)').eq('user_id', userId),
+      const rows = unwrap(
+        await supabase
+          .from('session_participants')
+          .select('role, session:sessions!inner(*, plan:plans(*))')
+          .eq('user_id', userId)
+          .is('left_at', null)
+          .in('session.status', ['scheduled', 'active']),
       );
-      const groupIds = mine.flatMap((m) => (m.groups ? [m.groups.id] : []));
-      if (groupIds.length === 0) return [];
-
-      const members = unwrap(
-        await supabase.from('group_members').select('group_id').in('group_id', groupIds),
+      const nights = rows.flatMap((r) =>
+        r.session ? toSessionWithPlan(r.session).map((s) => ({ ...s, myRole: toRole(r.role) })) : [],
+      );
+      if (nights.length === 0) return [];
+      const people = unwrap(
+        await supabase
+          .from('session_participants')
+          .select('session_id')
+          .in(
+            'session_id',
+            nights.map((n) => n.id),
+          )
+          .is('left_at', null),
       );
       const counts = new Map<string, number>();
-      for (const m of members) counts.set(m.group_id, (counts.get(m.group_id) ?? 0) + 1);
-
-      return mine
-        .flatMap((m) =>
-          m.groups && isRole(m.role)
-            ? [{ ...m.groups, myRole: m.role, memberCount: counts.get(m.groups.id) ?? 1 }]
-            : [],
-        )
-        .sort((a, b) => a.name.localeCompare(b.name));
-    },
-    async get(groupId) {
-      return unwrapMaybe(await supabase.from('groups').select('*').eq('id', groupId).maybeSingle());
-    },
-    async listMembers(groupId) {
-      const rows = unwrap(
-        await supabase
-          .from('group_members')
-          .select('user_id, role, joined_at')
-          .eq('group_id', groupId)
-          .order('joined_at'),
-      );
-      if (rows.length === 0) return [];
-      const profiles = unwrap(
-        await supabase
-          .from('profiles')
-          .select('id, display_name')
-          .in(
-            'id',
-            rows.map((r) => r.user_id),
-          ),
-      );
-      const names = new Map(profiles.map((p) => [p.id, p.display_name]));
-      return rows.flatMap((r): GroupMember[] =>
-        isRole(r.role)
-          ? [
-              {
-                userId: r.user_id,
-                displayName: names.get(r.user_id) ?? 'Someone',
-                role: r.role,
-                joinedAt: r.joined_at,
-              },
-            ]
-          : [],
-      );
-    },
-    async create(name) {
-      return unwrap(await supabase.rpc('create_group', { p_name: name }));
-    },
-    async rename(groupId, name) {
-      return unwrap(await supabase.rpc('rename_group', { p_group_id: groupId, p_name: name }));
-    },
-    async listActiveInvites(groupId) {
-      return unwrap(
-        await supabase
-          .from('group_invites')
-          .select('*')
-          .eq('group_id', groupId)
-          .is('revoked_at', null)
-          .gt('expires_at', new Date().toISOString())
-          .order('created_at', { ascending: false }),
-      );
-    },
-    async createInvite(groupId) {
-      return unwrap(await supabase.rpc('create_invite', { p_group_id: groupId }));
-    },
-    async revokeInvite(inviteId) {
-      check(await supabase.rpc('revoke_invite', { p_invite_id: inviteId }));
-    },
-    async join(code) {
-      return unwrap(await supabase.rpc('join_group', { p_code: code }));
-    },
-    async leave(groupId) {
-      check(await supabase.rpc('leave_group', { p_group_id: groupId }));
-    },
-    async setRole(groupId, userId, role) {
-      check(
-        await supabase.rpc('set_member_role', { p_group_id: groupId, p_user_id: userId, p_role: role }),
-      );
-    },
-    async removeMember(groupId, userId) {
-      check(await supabase.rpc('remove_member', { p_group_id: groupId, p_user_id: userId }));
-    },
-  },
-
-  sessions: {
-    async listOpen(groupId) {
-      const rows = unwrap(
-        await supabase
-          .from('sessions')
-          .select('*, plan:plans(*)')
-          .eq('group_id', groupId)
-          .in('status', ['scheduled', 'active']),
-      );
-      return rows
-        .flatMap((r) => toSessionWithPlan(r))
+      for (const p of people) counts.set(p.session_id, (counts.get(p.session_id) ?? 0) + 1);
+      return nights
+        .map((n) => ({ ...n, peopleCount: counts.get(n.id) ?? 1 }))
         .sort((a, b) =>
           a.status !== b.status
             ? a.status === 'active'
@@ -246,13 +166,6 @@ export const supabaseApi: Api = {
               : 1
             : new Date(a.plan.starts_at).getTime() - new Date(b.plan.starts_at).getTime(),
         );
-    },
-    async activeGroupIds(groupIds) {
-      if (groupIds.length === 0) return new Set();
-      const rows = unwrap(
-        await supabase.from('sessions').select('group_id').eq('status', 'active').in('group_id', groupIds),
-      );
-      return new Set(rows.map((r) => r.group_id));
     },
     async get(sessionId) {
       const row = unwrapMaybe(
@@ -264,33 +177,25 @@ export const supabaseApi: Api = {
       const rows = unwrap(
         await supabase
           .from('session_participants')
-          .select('user_id, joined_at, location_sharing')
+          .select('user_id, role, joined_at, location_sharing')
           .eq('session_id', sessionId)
           .is('left_at', null)
           .order('joined_at'),
       );
-      if (rows.length === 0) return [];
-      const profiles = unwrap(
-        await supabase
-          .from('profiles')
-          .select('id, display_name')
-          .in(
-            'id',
-            rows.map((r) => r.user_id),
-          ),
-      );
-      const names = new Map(profiles.map((p) => [p.id, p.display_name]));
-      return rows.map((r) => ({
-        userId: r.user_id,
-        displayName: names.get(r.user_id) ?? 'Someone',
-        joinedAt: r.joined_at,
-        locationSharing: toSharingState(r.location_sharing),
-      }));
+      const names = await namesFor(rows.map((r) => r.user_id));
+      return rows
+        .map((r) => ({
+          userId: r.user_id,
+          displayName: names.get(r.user_id) ?? 'Someone',
+          role: toRole(r.role),
+          joinedAt: r.joined_at,
+          locationSharing: toSharingState(r.location_sharing),
+        }))
+        .sort((a, b) => ROLE_ORDER[a.role] - ROLE_ORDER[b.role]);
     },
-    async createPlan({ groupId, title, placeName, startsAt, expectedEndAt }) {
+    async create({ title, placeName, startsAt, expectedEndAt }) {
       const row = unwrap(
-        await supabase.rpc('create_plan', {
-          p_group_id: groupId,
+        await supabase.rpc('create_night', {
           p_title: title,
           // Empty string means "no place"; the server stores it as null.
           p_place_name: placeName ?? '',
@@ -303,9 +208,6 @@ export const supabaseApi: Api = {
     async start(sessionId) {
       return toSession(unwrap(await supabase.rpc('start_session', { p_session_id: sessionId })));
     },
-    async join(sessionId) {
-      check(await supabase.rpc('join_session', { p_session_id: sessionId }));
-    },
     async leave(sessionId) {
       check(await supabase.rpc('leave_session', { p_session_id: sessionId }));
     },
@@ -314,6 +216,145 @@ export const supabaseApi: Api = {
     },
     async cancel(sessionId) {
       check(await supabase.rpc('cancel_plan', { p_session_id: sessionId }));
+    },
+    async setRole(sessionId, userId, role) {
+      check(
+        await supabase.rpc('set_participant_role', { p_session_id: sessionId, p_user_id: userId, p_role: role }),
+      );
+    },
+    async remove(sessionId, userId) {
+      check(await supabase.rpc('remove_participant', { p_session_id: sessionId, p_user_id: userId }));
+    },
+  },
+
+  invites: {
+    async myCode(sessionId) {
+      return unwrap(await supabase.rpc('my_invite_code', { p_session_id: sessionId }));
+    },
+    async joinWithCode(code) {
+      const raw = unwrap(await supabase.rpc('join_with_code', { p_code: code }));
+      return toJoinResult(raw);
+    },
+    async inviteFriends(sessionId, userIds) {
+      return unwrap(await supabase.rpc('invite_friends', { p_session_id: sessionId, p_user_ids: userIds }));
+    },
+    async listForNight(sessionId) {
+      const rows = unwrap(
+        await supabase
+          .from('session_invites')
+          .select('id, session_id, invitee_id, invited_by, via_code, status, created_at')
+          .eq('session_id', sessionId)
+          .in('status', ['awaiting_host', 'pending'])
+          .order('created_at'),
+      );
+      return toInvites(rows);
+    },
+    async listMine() {
+      const userId = await requireUserId();
+      const rows = unwrap(
+        await supabase
+          .from('session_invites')
+          .select(
+            'id, session_id, invitee_id, invited_by, via_code, status, created_at, session:sessions!inner(*, plan:plans(*))',
+          )
+          .eq('invitee_id', userId)
+          .in('status', ['awaiting_host', 'pending'])
+          .in('session.status', ['scheduled', 'active'])
+          .order('created_at', { ascending: false }),
+      );
+      const invites = await toInvites(rows);
+      const nights = new Map(rows.flatMap((r) => (r.session ? toSessionWithPlan(r.session) : [])).map((s) => [s.id, s]));
+      return invites.flatMap((i) => {
+        const night = nights.get(i.sessionId);
+        return night ? [{ ...i, night }] : [];
+      });
+    },
+    async respond(inviteId, accept) {
+      check(await supabase.rpc('respond_to_invite', { p_invite_id: inviteId, p_accept: accept }));
+    },
+    async review(inviteId, approve) {
+      check(await supabase.rpc('review_invite', { p_invite_id: inviteId, p_approve: approve }));
+    },
+    async cancel(inviteId) {
+      check(await supabase.rpc('cancel_invite', { p_invite_id: inviteId }));
+    },
+  },
+
+  friends: {
+    async overview() {
+      const userId = await requireUserId();
+      const rows = unwrap(
+        await supabase
+          .from('friendships')
+          .select('requester_id, addressee_id, status')
+          .or(`requester_id.eq.${userId},addressee_id.eq.${userId}`),
+      );
+      const otherId = (r: { requester_id: string; addressee_id: string }) =>
+        r.requester_id === userId ? r.addressee_id : r.requester_id;
+      const names = await namesFor(rows.map(otherId));
+      const person = (id: string): Person => ({ userId: id, displayName: names.get(id) ?? 'Someone' });
+      const byName = (a: Person, b: Person) => a.displayName.localeCompare(b.displayName);
+      return {
+        friends: rows.filter((r) => r.status === 'accepted').map((r) => person(otherId(r))).sort(byName),
+        incoming: rows
+          .filter((r) => r.status === 'pending' && r.addressee_id === userId)
+          .map((r) => person(r.requester_id))
+          .sort(byName),
+        outgoing: rows
+          .filter((r) => r.status === 'pending' && r.requester_id === userId)
+          .map((r) => person(r.addressee_id))
+          .sort(byName),
+      };
+    },
+    async suggestions() {
+      const userId = await requireUserId();
+      const mine = unwrap(
+        await supabase
+          .from('session_participants')
+          .select('session_id, joined_at')
+          .eq('user_id', userId)
+          .or('left_reason.is.null,left_reason.neq.removed')
+          .order('joined_at', { ascending: false })
+          .limit(20),
+      );
+      if (mine.length === 0) return [];
+      const [others, links] = await Promise.all([
+        supabase
+          .from('session_participants')
+          .select('user_id, left_reason')
+          .in(
+            'session_id',
+            mine.map((m) => m.session_id),
+          )
+          .neq('user_id', userId),
+        supabase
+          .from('friendships')
+          .select('requester_id, addressee_id')
+          .or(`requester_id.eq.${userId},addressee_id.eq.${userId}`),
+      ]);
+      const taken = new Set(
+        unwrap(links).flatMap((l) => [l.requester_id, l.addressee_id]).filter((id) => id !== userId),
+      );
+      const ids = [
+        ...new Set(unwrap(others).flatMap((o) => (o.left_reason === 'removed' || taken.has(o.user_id) ? [] : [o.user_id]))),
+      ];
+      const names = await namesFor(ids);
+      return ids
+        .flatMap((id) => {
+          const displayName = names.get(id);
+          return displayName ? [{ userId: id, displayName }] : [];
+        })
+        .sort((a, b) => a.displayName.localeCompare(b.displayName));
+    },
+    async request(userId) {
+      const status = unwrap(await supabase.rpc('send_friend_request', { p_user_id: userId }));
+      return status === 'accepted' ? 'accepted' : 'pending';
+    },
+    async respond(userId, accept) {
+      check(await supabase.rpc('respond_to_friend_request', { p_user_id: userId, p_accept: accept }));
+    },
+    async remove(userId) {
+      check(await supabase.rpc('remove_friend', { p_user_id: userId }));
     },
   },
 
@@ -375,6 +416,70 @@ export const supabaseApi: Api = {
 const STATUSES: readonly SessionStatus[] = ['scheduled', 'active', 'ended', 'canceled'];
 const END_REASONS: readonly SessionEndReason[] = ['ended_by_admin', 'everyone_left', 'timed_out'];
 const SHARING_STATES: readonly LocationSharingState[] = ['off', 'sharing', 'paused'];
+const ROLES: readonly NightRole[] = ['host', 'cohost', 'member'];
+const ROLE_ORDER: Record<NightRole, number> = { host: 0, cohost: 1, member: 2 };
+const INVITE_STATUSES: readonly InviteStatus[] = [
+  'awaiting_host',
+  'pending',
+  'accepted',
+  'declined',
+  'rejected',
+  'canceled',
+];
+
+/** Unknown roles read as 'member' so the app never shows powers someone doesn't have. */
+function toRole(value: string): NightRole {
+  return ROLES.find((r) => r === value) ?? 'member';
+}
+
+/** Display names for the people you're allowed to see (RLS filters the rest). */
+async function namesFor(userIds: string[]): Promise<Map<string, string>> {
+  const ids = [...new Set(userIds)];
+  if (ids.length === 0) return new Map();
+  const rows = unwrap(await supabase.from('profiles').select('id, display_name').in('id', ids));
+  return new Map(rows.map((r) => [r.id, r.display_name]));
+}
+
+type InviteRow = {
+  id: string;
+  session_id: string;
+  invitee_id: string;
+  invited_by: string | null;
+  via_code: boolean;
+  status: string;
+  created_at: string;
+};
+
+async function toInvites(rows: InviteRow[]): Promise<NightInvite[]> {
+  const names = await namesFor(rows.flatMap((r) => (r.invited_by ? [r.invitee_id, r.invited_by] : [r.invitee_id])));
+  const person = (id: string): Person => ({ userId: id, displayName: names.get(id) ?? 'Someone' });
+  return rows.flatMap((r) => {
+    const status = INVITE_STATUSES.find((s) => s === r.status);
+    if (!status) return [];
+    return [
+      {
+        id: r.id,
+        sessionId: r.session_id,
+        invitee: person(r.invitee_id),
+        invitedBy: r.invited_by ? person(r.invited_by) : null,
+        viaCode: r.via_code,
+        status,
+        createdAt: r.created_at,
+      },
+    ];
+  });
+}
+
+/** The server returns {session_id, status} as JSON; check its shape before trusting it. */
+function toJoinResult(raw: unknown): JoinResult {
+  if (typeof raw === 'object' && raw !== null && 'session_id' in raw && 'status' in raw) {
+    const { session_id: sessionId, status } = raw;
+    if (typeof sessionId === 'string' && (status === 'joined' || status === 'requested')) {
+      return { sessionId, status };
+    }
+  }
+  throw toApiError({ message: 'unknown' });
+}
 
 /** Unknown values read as 'off' so the app never claims you're sharing when you aren't. */
 function toSharingState(value: string): LocationSharingState {

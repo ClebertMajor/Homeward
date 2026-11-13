@@ -19,79 +19,33 @@ export type Database = {
                   Relationships: [
                     
                   ]
-                },"group_invites": {
+                },"friendships": {
                   Row: {
-                    "code": string,"created_at": string,"created_by": string | null,"expires_at": string,"group_id": string,"id": string,"revoked_at": string | null
+                    "addressee_id": string,"created_at": string,"requester_id": string,"responded_at": string | null,"status": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "code": string,"created_at"?: string,"created_by"?: string | null,"expires_at"?: string,"group_id": string,"id"?: string,"revoked_at"?: string | null
+                    "addressee_id": string,"created_at"?: string,"requester_id": string,"responded_at"?: string | null,"status"?: string
                   }
                   Update: {
-                    "code"?: string,"created_at"?: string,"created_by"?: string | null,"expires_at"?: string,"group_id"?: string,"id"?: string,"revoked_at"?: string | null
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "group_invites_group_id_fkey"
-      columns: ["group_id"]
-isOneToOne: false
-      referencedRelation: "groups"
-      referencedColumns: ["id"]
-    }
-                  ]
-                },"group_members": {
-                  Row: {
-                    "group_id": string,"joined_at": string,"role": string,"user_id": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "group_id": string,"joined_at"?: string,"role"?: string,"user_id": string
-                  }
-                  Update: {
-                    "group_id"?: string,"joined_at"?: string,"role"?: string,"user_id"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "group_members_group_id_fkey"
-      columns: ["group_id"]
-isOneToOne: false
-      referencedRelation: "groups"
-      referencedColumns: ["id"]
-    }
-                  ]
-                },"groups": {
-                  Row: {
-                    "created_at": string,"created_by": string | null,"id": string,"name": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"name": string
-                  }
-                  Update: {
-                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"name"?: string
+                    "addressee_id"?: string,"created_at"?: string,"requester_id"?: string,"responded_at"?: string | null,"status"?: string
                   }
                   Relationships: [
                     
                   ]
                 },"plans": {
                   Row: {
-                    "created_at": string,"created_by": string | null,"expected_end_at": string,"group_id": string,"id": string,"place_name": string | null,"starts_at": string,"title": string
+                    "created_at": string,"created_by": string | null,"expected_end_at": string,"id": string,"place_name": string | null,"starts_at": string,"title": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"created_by"?: string | null,"expected_end_at": string,"group_id": string,"id"?: string,"place_name"?: string | null,"starts_at": string,"title": string
+                    "created_at"?: string,"created_by"?: string | null,"expected_end_at": string,"id"?: string,"place_name"?: string | null,"starts_at": string,"title": string
                   }
                   Update: {
-                    "created_at"?: string,"created_by"?: string | null,"expected_end_at"?: string,"group_id"?: string,"id"?: string,"place_name"?: string | null,"starts_at"?: string,"title"?: string
+                    "created_at"?: string,"created_by"?: string | null,"expected_end_at"?: string,"id"?: string,"place_name"?: string | null,"starts_at"?: string,"title"?: string
                   }
                   Relationships: [
-                    {
-      foreignKeyName: "plans_group_id_fkey"
-      columns: ["group_id"]
-isOneToOne: false
-      referencedRelation: "groups"
-      referencedColumns: ["id"]
-    }
+                    
                   ]
                 },"profiles": {
                   Row: {
@@ -110,6 +64,46 @@ isOneToOne: false
       columns: ["campus_id"]
 isOneToOne: false
       referencedRelation: "campuses"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"session_invite_codes": {
+                  Row: {
+                    "code": string,"created_at": string,"session_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "code": string,"created_at"?: string,"session_id": string,"user_id": string
+                  }
+                  Update: {
+                    "code"?: string,"created_at"?: string,"session_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "session_invite_codes_session_id_user_id_fkey"
+      columns: ["session_id","user_id"]
+isOneToOne: true
+      referencedRelation: "session_participants"
+      referencedColumns: ["session_id","user_id"]
+    }
+                  ]
+                },"session_invites": {
+                  Row: {
+                    "created_at": string,"id": string,"invited_by": string | null,"invitee_id": string,"responded_at": string | null,"reviewed_by": string | null,"session_id": string,"status": string,"via_code": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"invited_by"?: string | null,"invitee_id": string,"responded_at"?: string | null,"reviewed_by"?: string | null,"session_id": string,"status": string,"via_code"?: boolean
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"invited_by"?: string | null,"invitee_id"?: string,"responded_at"?: string | null,"reviewed_by"?: string | null,"session_id"?: string,"status"?: string,"via_code"?: boolean
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "session_invites_session_id_fkey"
+      columns: ["session_id"]
+isOneToOne: false
+      referencedRelation: "sessions"
       referencedColumns: ["id"]
     }
                   ]
@@ -135,14 +129,14 @@ isOneToOne: true
                   ]
                 },"session_participants": {
                   Row: {
-                    "joined_at": string,"left_at": string | null,"location_sharing": string,"location_sharing_changed_at": string | null,"session_id": string,"user_id": string
+                    "joined_at": string,"left_at": string | null,"left_reason": string | null,"location_sharing": string,"location_sharing_changed_at": string | null,"role": string,"session_id": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "joined_at"?: string,"left_at"?: string | null,"location_sharing"?: string,"location_sharing_changed_at"?: string | null,"session_id": string,"user_id": string
+                    "joined_at"?: string,"left_at"?: string | null,"left_reason"?: string | null,"location_sharing"?: string,"location_sharing_changed_at"?: string | null,"role"?: string,"session_id": string,"user_id": string
                   }
                   Update: {
-                    "joined_at"?: string,"left_at"?: string | null,"location_sharing"?: string,"location_sharing_changed_at"?: string | null,"session_id"?: string,"user_id"?: string
+                    "joined_at"?: string,"left_at"?: string | null,"left_reason"?: string | null,"location_sharing"?: string,"location_sharing_changed_at"?: string | null,"role"?: string,"session_id"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -155,23 +149,17 @@ isOneToOne: false
                   ]
                 },"sessions": {
                   Row: {
-                    "auto_end_at": string | null,"created_at": string,"end_reason": string | null,"ended_at": string | null,"ended_by": string | null,"group_id": string,"id": string,"plan_id": string,"started_at": string | null,"started_by": string | null,"status": string
+                    "auto_end_at": string | null,"created_at": string,"end_reason": string | null,"ended_at": string | null,"ended_by": string | null,"id": string,"plan_id": string,"started_at": string | null,"started_by": string | null,"status": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "auto_end_at"?: string | null,"created_at"?: string,"end_reason"?: string | null,"ended_at"?: string | null,"ended_by"?: string | null,"group_id": string,"id"?: string,"plan_id": string,"started_at"?: string | null,"started_by"?: string | null,"status"?: string
+                    "auto_end_at"?: string | null,"created_at"?: string,"end_reason"?: string | null,"ended_at"?: string | null,"ended_by"?: string | null,"id"?: string,"plan_id": string,"started_at"?: string | null,"started_by"?: string | null,"status"?: string
                   }
                   Update: {
-                    "auto_end_at"?: string | null,"created_at"?: string,"end_reason"?: string | null,"ended_at"?: string | null,"ended_by"?: string | null,"group_id"?: string,"id"?: string,"plan_id"?: string,"started_at"?: string | null,"started_by"?: string | null,"status"?: string
+                    "auto_end_at"?: string | null,"created_at"?: string,"end_reason"?: string | null,"ended_at"?: string | null,"ended_by"?: string | null,"id"?: string,"plan_id"?: string,"started_at"?: string | null,"started_by"?: string | null,"status"?: string
                   }
                   Relationships: [
                     {
-      foreignKeyName: "sessions_group_id_fkey"
-      columns: ["group_id"]
-isOneToOne: false
-      referencedRelation: "groups"
-      referencedColumns: ["id"]
-    },{
       foreignKeyName: "sessions_plan_id_fkey"
       columns: ["plan_id"]
 isOneToOne: true
@@ -185,7 +173,10 @@ isOneToOne: true
             [_ in never]: never
           }
           Functions: {
-            "cancel_plan":
+            "cancel_invite":
+{ Args: { "p_invite_id": string }; Returns: undefined
+                           },
+"cancel_plan":
 { Args: { "p_session_id": string }; Returns: undefined
                            },
 "complete_signup":
@@ -202,43 +193,13 @@ isOneToOne: true
         isOneToOne: true
         isSetofReturn: false
       } },
-"create_group":
-{ Args: { "p_name": string }; Returns: {
-              "created_at": string,
-"created_by": string | null,
-"id": string,
-"name": string
-            }
-                          SetofOptions: {
-        from: "*"
-        to: "groups"
-        isOneToOne: true
-        isSetofReturn: false
-      } },
-"create_invite":
-{ Args: { "p_group_id": string }; Returns: {
-              "code": string,
-"created_at": string,
-"created_by": string | null,
-"expires_at": string,
-"group_id": string,
-"id": string,
-"revoked_at": string | null
-            }
-                          SetofOptions: {
-        from: "*"
-        to: "group_invites"
-        isOneToOne: true
-        isSetofReturn: false
-      } },
-"create_plan":
-{ Args: { "p_expected_end_at": string,"p_group_id": string,"p_place_name": string,"p_starts_at": string,"p_title": string }; Returns: {
+"create_night":
+{ Args: { "p_expected_end_at": string,"p_place_name": string,"p_starts_at": string,"p_title": string }; Returns: {
               "auto_end_at": string | null,
 "created_at": string,
 "end_reason": string | null,
 "ended_at": string | null,
 "ended_by": string | null,
-"group_id": string,
 "id": string,
 "plan_id": string,
 "started_at": string | null,
@@ -257,42 +218,41 @@ isOneToOne: true
 "end_session":
 { Args: { "p_session_id": string }; Returns: undefined
                            },
-"join_group":
-{ Args: { "p_code": string }; Returns: string
+"invite_friends":
+{ Args: { "p_session_id": string,"p_user_ids": (string)[] }; Returns: number
                            },
-"join_session":
-{ Args: { "p_session_id": string }; Returns: undefined
-                           },
-"leave_group":
-{ Args: { "p_group_id": string }; Returns: undefined
+"join_with_code":
+{ Args: { "p_code": string }; Returns: Json
                            },
 "leave_session":
 { Args: { "p_session_id": string }; Returns: undefined
                            },
-"remove_member":
-{ Args: { "p_group_id": string,"p_user_id": string }; Returns: undefined
+"my_invite_code":
+{ Args: { "p_session_id": string }; Returns: string
                            },
-"rename_group":
-{ Args: { "p_group_id": string,"p_name": string }; Returns: {
-              "created_at": string,
-"created_by": string | null,
-"id": string,
-"name": string
-            }
-                          SetofOptions: {
-        from: "*"
-        to: "groups"
-        isOneToOne: true
-        isSetofReturn: false
-      } },
-"revoke_invite":
-{ Args: { "p_invite_id": string }; Returns: undefined
+"remove_friend":
+{ Args: { "p_user_id": string }; Returns: undefined
+                           },
+"remove_participant":
+{ Args: { "p_session_id": string,"p_user_id": string }; Returns: undefined
+                           },
+"respond_to_friend_request":
+{ Args: { "p_accept": boolean,"p_user_id": string }; Returns: undefined
+                           },
+"respond_to_invite":
+{ Args: { "p_accept": boolean,"p_invite_id": string }; Returns: undefined
+                           },
+"review_invite":
+{ Args: { "p_approve": boolean,"p_invite_id": string }; Returns: undefined
+                           },
+"send_friend_request":
+{ Args: { "p_user_id": string }; Returns: string
                            },
 "set_location_sharing":
 { Args: { "p_session_id": string,"p_state": string }; Returns: string
                            },
-"set_member_role":
-{ Args: { "p_group_id": string,"p_role": string,"p_user_id": string }; Returns: undefined
+"set_participant_role":
+{ Args: { "p_role": string,"p_session_id": string,"p_user_id": string }; Returns: undefined
                            },
 "start_session":
 { Args: { "p_session_id": string }; Returns: {
@@ -301,7 +261,6 @@ isOneToOne: true
 "end_reason": string | null,
 "ended_at": string | null,
 "ended_by": string | null,
-"group_id": string,
 "id": string,
 "plan_id": string,
 "started_at": string | null,
