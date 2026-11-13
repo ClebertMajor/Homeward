@@ -16,8 +16,25 @@ const nameSuffix = VARIANT_SUFFIX[process.env.APP_VARIANT ?? ''] ?? '';
  */
 const IOS_BUNDLE_ID = process.env.IOS_BUNDLE_ID ?? 'com.ORG.safetyapp';
 
+/** Plain-language permission prompts (CLAUDE.md). Expo Go shows its own text instead. */
+const LOCATION_WHEN_IN_USE = `${APP_DISPLAY_NAME} shares your location only with friends who joined your night out, and only while you have sharing on. It's deleted when the night ends.`;
+const LOCATION_ALWAYS = `${APP_DISPLAY_NAME} keeps sharing your location with friends in your night out when your phone is locked, until you stop sharing or the night ends.`;
+
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
+  plugins: [
+    ...(config.plugins ?? []),
+    [
+      'expo-location',
+      {
+        locationWhenInUsePermission: LOCATION_WHEN_IN_USE,
+        locationAlwaysAndWhenInUsePermission: LOCATION_ALWAYS,
+        locationAlwaysPermission: LOCATION_ALWAYS,
+        // Background location (M3 dev-build follow-up) will turn this on.
+        isIosBackgroundLocationEnabled: false,
+      },
+    ],
+  ],
   name: `${APP_DISPLAY_NAME}${nameSuffix}`,
   slug: 'safetyapp',
   scheme: 'safetyapp',

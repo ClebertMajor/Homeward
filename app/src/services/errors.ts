@@ -18,6 +18,10 @@ const MESSAGES: Record<string, string> = {
   session_already_active: 'Your group already has a night going. End it before starting another.',
   session_not_active: 'This night out isn’t going right now.',
   session_not_startable: 'This plan can’t be started anymore.',
+  invalid_sharing_state: 'That sharing option isn’t available.',
+  not_in_session: 'Join tonight first, then you can share your location.',
+  not_sharing: 'Location sharing is off for you right now.',
+  invalid_location: 'Your phone’s location looked off, so it wasn’t sent.',
   session_not_cancelable: 'This night already started, so it can’t be canceled. An owner or admin can end it.',
 };
 

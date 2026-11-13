@@ -5,6 +5,7 @@ import type {
   AuthUser,
   GroupMember,
   GroupRole,
+  LocationSharingState,
   Plan,
   Session,
   SessionEndReason,
@@ -252,7 +253,7 @@ export const supabaseApi: Api = {
       const rows = unwrap(
         await supabase
           .from('session_participants')
-          .select('user_id, joined_at')
+          .select('user_id, joined_at, location_sharing')
           .eq('session_id', sessionId)
           .is('left_at', null)
           .order('joined_at'),
@@ -272,6 +273,7 @@ export const supabaseApi: Api = {
         userId: r.user_id,
         displayName: names.get(r.user_id) ?? 'Someone',
         joinedAt: r.joined_at,
+        locationSharing: toSharingState(r.location_sharing),
       }));
     },
     async createPlan({ groupId, title, placeName, startsAt, expectedEndAt }) {
@@ -303,6 +305,56 @@ export const supabaseApi: Api = {
       check(await supabase.rpc('cancel_plan', { p_session_id: sessionId }));
     },
   },
+
+  location: {
+    async setSharing(sessionId, state) {
+      return toSharingState(
+        unwrap(await supabase.rpc('set_location_sharing', { p_session_id: sessionId, p_state: state })),
+      );
+    },
+    async stopSharingEverywhere() {
+      return unwrap(await supabase.rpc('stop_sharing_everywhere'));
+    },
+    async send(sessionId, fix) {
+      return unwrap(
+        await supabase.rpc('update_my_location', {
+          p_session_id: sessionId,
+          p_latitude: fix.latitude,
+          p_longitude: fix.longitude,
+          p_accuracy_m: fix.accuracyM,
+          p_recorded_at: fix.recordedAt.toISOString(),
+        }),
+      );
+    },
+    async listShared(sessionId) {
+      const rows = unwrap(
+        await supabase
+          .from('session_locations')
+          .select('user_id, latitude, longitude, accuracy_m, recorded_at')
+          .eq('session_id', sessionId),
+      );
+      return rows.map((r) => ({
+        userId: r.user_id,
+        latitude: r.latitude,
+        longitude: r.longitude,
+        accuracyM: r.accuracy_m,
+        recordedAt: r.recorded_at,
+      }));
+    },
+    async mySharingSessionIds() {
+      const userId = await requireUserId();
+      const rows = unwrap(
+        await supabase
+          .from('session_participants')
+          .select('session_id, session:sessions!inner(status)')
+          .eq('user_id', userId)
+          .eq('location_sharing', 'sharing')
+          .is('left_at', null)
+          .eq('session.status', 'active'),
+      );
+      return rows.map((r) => r.session_id);
+    },
+  },
 };
 
 // ---------------------------------------------------------------------------
@@ -311,6 +363,12 @@ export const supabaseApi: Api = {
 
 const STATUSES: readonly SessionStatus[] = ['scheduled', 'active', 'ended', 'canceled'];
 const END_REASONS: readonly SessionEndReason[] = ['ended_by_admin', 'everyone_left', 'timed_out'];
+const SHARING_STATES: readonly LocationSharingState[] = ['off', 'sharing', 'paused'];
+
+/** Unknown values read as 'off' so the app never claims you're sharing when you aren't. */
+function toSharingState(value: string): LocationSharingState {
+  return SHARING_STATES.find((s) => s === value) ?? 'off';
+}
 
 function toSession(row: Database['public']['Tables']['sessions']['Row']): Session {
   const status = STATUSES.find((s) => s === row.status);

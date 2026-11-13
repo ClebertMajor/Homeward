@@ -69,11 +69,12 @@ Goal: resolve open decisions and start everything with external wait times.
 - [x] **[server]** `session_locations` table; only active participants of the session can read points from members who opted in (RLS + tests)
 - [x] **[server]** Delete all session location rows when the session ends; no history retained (also on pause, off, leave session/group, account deletion)
 - [x] **[server]** Sharing state per participant (off / sharing / paused, visible to the group) and one-call "stop sharing with everyone"
-- [ ] **[ios]** Permission flow: "While Using" first, "Always" only at session start with a plain-language explanation
-- [ ] **[ios]** Opt-in per session, pause (visible to group), one-tap "stop sharing with everyone"
-- [ ] **[ios]** "Who can see you" always visible; MapKit view of group members
-- [ ] **[ios]** Adaptive updates: frequent during session, none outside one; Low Power Mode behavior
-- [ ] Logging audit: no precise location in logs/analytics
+- [x] **[ios]** Permission flow: "While Using" first, with a plain-language explanation before the system prompt
+- [ ] **[ios]** "Always" permission at session start + background updates (needs a dev build; Expo Go can't run background location)
+- [x] **[ios]** Opt-in per session, pause (visible to group), one-tap "stop sharing with everyone" (home banner + Settings; sign-out also stops)
+- [x] **[ios]** "Who can see you" always visible; MapKit view of group members (react-native-maps, Apple Maps)
+- [x] **[ios]** Adaptive updates: every 30s while sharing, none outside a session; 60s and lower accuracy in Low Power Mode (foreground only for now)
+- [x] Logging audit: no precise location in logs/analytics (no console logging in the app; Sentry scrubbing still to do in M0)
 
 **Exit criteria:** location visible only to opted-in members, disappears on session end, rows deleted.
 **[device]** background location, app killed, Low Power Mode, battery impact over a 4-hour session.

@@ -72,7 +72,14 @@ export type Session = Omit<Tables['sessions']['Row'], 'status' | 'end_reason'> &
 /** A session together with its plan (what the group sees in lists). */
 export type SessionWithPlan = Session & { plan: Plan };
 
-export type SessionParticipant = { userId: string; displayName: string; joinedAt: string };
+export type LocationSharingState = 'off' | 'sharing' | 'paused';
+
+export type SessionParticipant = {
+  userId: string;
+  displayName: string;
+  joinedAt: string;
+  locationSharing: LocationSharingState;
+};
 
 export interface SessionsApi {
   /** Active and upcoming (scheduled) sessions for a group, soonest first. */
@@ -98,9 +105,40 @@ export interface SessionsApi {
   cancel(sessionId: string): Promise<void>;
 }
 
+/** One person's latest point in a session (the server keeps no history). */
+export type SharedLocation = {
+  userId: string;
+  latitude: number;
+  longitude: number;
+  accuracyM: number | null;
+  recordedAt: string;
+};
+
+/** A position reading from this phone, ready to send. Readings without an accuracy are dropped. */
+export type LocationFix = {
+  latitude: number;
+  longitude: number;
+  accuracyM: number;
+  recordedAt: Date;
+};
+
+export interface LocationApi {
+  /** Pausing or turning off always succeeds, even if the night already ended. */
+  setSharing(sessionId: string, state: LocationSharingState): Promise<LocationSharingState>;
+  /** Turns sharing off in every session and deletes your stored points. Returns sessions changed. */
+  stopSharingEverywhere(): Promise<number>;
+  /** Returns false if the server already has a newer point. */
+  send(sessionId: string, fix: LocationFix): Promise<boolean>;
+  /** Points you're allowed to see in a session (RLS decides). */
+  listShared(sessionId: string): Promise<SharedLocation[]>;
+  /** Active sessions where you're sharing right now. */
+  mySharingSessionIds(): Promise<string[]>;
+}
+
 export interface Api {
   auth: AuthApi;
   profiles: ProfileApi;
   groups: GroupsApi;
   sessions: SessionsApi;
+  location: LocationApi;
 }
