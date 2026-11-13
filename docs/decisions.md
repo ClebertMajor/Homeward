@@ -2,6 +2,15 @@
 
 Newest first. One entry per decision: what, why, date.
 
+## 2026-11-13 — Password sign-in, with the emailed code as fallback
+Email + password is the default sign-in. New accounts are still created with the emailed
+6-digit code (works in Expo Go; no confirmation links), then choose a password before using
+the app. "Email me a code" stays as the fallback and the forgot-password path (sign in with a
+code, then change the password in Settings). Minimum 8 characters, enforced by Supabase Auth
+(`minimum_password_length` locally; set the same in the hosted project's Auth settings).
+Whether a password is set is a `user_metadata.has_password` flag used only to decide whether to
+show the "Create a password" screen.
+
 ## 2026-11-13 — Who can see a shared location
 A location point is readable only by people who have **joined** the active session (not every
 group member), and only while the sharer's state is `sharing`. Group members who stayed home

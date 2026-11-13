@@ -16,8 +16,10 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export default function SignInScreen() {
   const theme = useTheme();
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
-  const [step, setStep] = useState<'email' | 'code'>('email');
+  // 'password' is the default; 'email' → 'code' is the emailed-code path (new users, forgot password).
+  const [step, setStep] = useState<'password' | 'email' | 'code'>('password');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -40,6 +42,34 @@ export default function SignInScreen() {
     }
   }
 
+  async function signInWithPassword() {
+    if (!EMAIL_RE.test(email.trim())) {
+      setError('Enter a valid email address.');
+      return;
+    }
+    if (!password) {
+      setError('Enter your password.');
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      await api.auth.signInWithPassword(email, password);
+      // Success: AuthProvider sees the new session and the router moves on.
+    } catch (e) {
+      setError(toApiError(e).message);
+      setBusy(false);
+    }
+  }
+
+  function goTo(next: 'password' | 'email') {
+    setStep(next);
+    setCode('');
+    setPassword('');
+    setError(null);
+    setNotice(null);
+  }
+
   async function verify() {
     setBusy(true);
     setError(null);
@@ -54,8 +84,22 @@ export default function SignInScreen() {
   }
 
   const footer =
-    step === 'email' ? (
-      <Button label="Send code" onPress={sendCode} busy={busy} />
+    step === 'password' ? (
+      <>
+        <Button label="Sign in" onPress={() => void signInWithPassword()} busy={busy} />
+        <Button
+          label="Email me a code instead"
+          variant="secondary"
+          onPress={() => goTo('email')}
+          disabled={busy}
+          accessibilityHint="For new accounts or if you forgot your password"
+        />
+      </>
+    ) : step === 'email' ? (
+      <>
+        <Button label="Send code" onPress={sendCode} busy={busy} />
+        <Button label="Use my password" variant="secondary" onPress={() => goTo('password')} disabled={busy} />
+      </>
     ) : (
       <>
         <Button label="Sign in" onPress={verify} busy={busy} disabled={code.length < 6} />
@@ -67,12 +111,7 @@ export default function SignInScreen() {
             <Button
               label="Change email"
               variant="secondary"
-              onPress={() => {
-                setStep('email');
-                setCode('');
-                setError(null);
-                setNotice(null);
-              }}
+              onPress={() => goTo('email')}
               disabled={busy}
             />
           </View>
@@ -86,20 +125,54 @@ export default function SignInScreen() {
         <Icon name="house.fill" size={32} color="primaryText" />
       </View>
 
-      {step === 'email' ? (
+      {step === 'password' ? (
         <View style={styles.block}>
           <ThemedText type="title" accessibilityRole="header">
             {AppInfo.displayName}
           </ThemedText>
           <ThemedText themeColor="textSecondary">
-            Look out for each other on nights out. Sign in or create an account with your email.
+            Look out for each other on nights out. New here, or forgot your password? Tap “Email me a code”.
+          </ThemedText>
+          <TextField
+            label="Email"
+            value={email}
+            onChangeText={setEmail}
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="email"
+            keyboardType="email-address"
+            textContentType="username"
+            returnKeyType="next"
+          />
+          <TextField
+            label="Password"
+            value={password}
+            onChangeText={setPassword}
+            error={error}
+            secureTextEntry
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="current-password"
+            textContentType="password"
+            returnKeyType="go"
+            onSubmitEditing={() => void signInWithPassword()}
+          />
+        </View>
+      ) : step === 'email' ? (
+        <View style={styles.block}>
+          <ThemedText type="title" accessibilityRole="header">
+            Sign in with a code
+          </ThemedText>
+          <ThemedText themeColor="textSecondary">
+            New here? This creates your account. Forgot your password? Sign in with a code, then set a new one in
+            Settings.
           </ThemedText>
           <TextField
             label="Email"
             value={email}
             onChangeText={setEmail}
             error={error}
-            hint="We’ll email you a sign-in code. No password needed."
+            hint="We’ll email you a 6-digit sign-in code."
             autoCapitalize="none"
             autoCorrect={false}
             autoComplete="email"

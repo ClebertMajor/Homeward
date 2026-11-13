@@ -7,6 +7,7 @@ export type AuthStatus =
   | 'signedOut'
   | 'needsProfile' // signed in, but hasn't finished signup (name, 18+, campus)
   | 'profileError' // signed in, but the profile couldn't be loaded (e.g., offline)
+  | 'needsPassword' // set up, but hasn't chosen a password yet (signed in with a code)
   | 'ready';
 
 type AuthState = {
@@ -33,7 +34,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (active) setUser((prev) => (prev === undefined ? u : prev));
     });
     const unsubscribe = api.auth.onChange((u) => {
-      setUser((prev) => (prev?.id === u?.id ? prev : u));
+      // Keep the same object unless something the app uses changed (avoids reloading the profile).
+      setUser((prev) => (prev?.id === u?.id && prev?.hasPassword === u?.hasPassword ? prev : u));
     });
     return () => {
       active = false;
@@ -70,7 +72,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (user === undefined) status = 'loading';
     else if (user === null) status = 'signedOut';
     else if (!current) status = 'loading';
-    else if (current.profile) status = 'ready';
+    else if (current.profile) status = user.hasPassword ? 'ready' : 'needsPassword';
     else status = current.failed ? 'profileError' : 'needsProfile';
     return { status, user: user ?? null, profile: current?.profile ?? null, refreshProfile };
   }, [user, userId, result, refreshProfile]);

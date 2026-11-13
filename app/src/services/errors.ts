@@ -45,6 +45,18 @@ export function toApiError(error: unknown): ApiError {
 
   if (raw in MESSAGES) return new ApiError(raw, MESSAGES[raw] ?? raw);
 
+  if (authCode === 'invalid_credentials' || /invalid login credentials/i.test(raw)) {
+    return new ApiError(
+      'invalid_credentials',
+      'Wrong email or password. New here, or never set a password? Use “Email me a code” instead.',
+    );
+  }
+  if (authCode === 'weak_password') {
+    return new ApiError('weak_password', 'Pick a longer password: at least 8 characters.');
+  }
+  if (authCode === 'same_password') {
+    return new ApiError('same_password', 'That’s already your password. Pick a new one.');
+  }
   if (authCode === 'otp_expired' || /token has expired or is invalid/i.test(raw)) {
     return new ApiError('bad_code', 'That code is wrong or expired. Check it, or send a new one.');
   }
