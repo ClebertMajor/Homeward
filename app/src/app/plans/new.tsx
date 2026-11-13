@@ -1,6 +1,6 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { DateTimeField } from '@/components/date-time-field';
@@ -14,7 +14,6 @@ import { api, toApiError } from '@/services';
 const HOUR = 3_600_000;
 
 export default function NewPlanScreen() {
-  const { groupId } = useLocalSearchParams<{ groupId: string }>();
   const [title, setTitle] = useState('Tonight');
   const [place, setPlace] = useState('');
   const [openedAt] = useState(() => Date.now());
@@ -36,14 +35,20 @@ export default function NewPlanScreen() {
         mode === 'now'
           ? clampEnd(start, new Date(Math.max(expectedEndAt.getTime(), start.getTime() + 3 * HOUR)))
           : expectedEndAt;
-      const session = await api.sessions.createPlan({
-        groupId,
+      const session = await api.sessions.create({
         title,
         placeName: place.trim() || null,
         startsAt: start,
         expectedEndAt: end,
       });
-      if (mode === 'now') await api.sessions.start(session.id);
+      if (mode === 'now') {
+        try {
+          await api.sessions.start(session.id);
+        } catch (e) {
+          // The night exists; open it anyway and say why it didn't start.
+          Alert.alert('Saved, but not started', toApiError(e).message);
+        }
+      }
       router.dismiss();
       router.push({ pathname: '/sessions/[id]', params: { id: session.id } });
     } catch (e) {
@@ -62,7 +67,8 @@ export default function NewPlanScreen() {
         </>
       }>
       <ThemedText themeColor="textSecondary">
-        Let your group know the plan. Nothing goes live until someone taps Start.
+        You’ll be the host. Next, invite people with your code or from your friends. Nothing goes live until
+        someone taps Start.
       </ThemedText>
 
       <TextField label="Name" value={title} onChangeText={setTitle} maxLength={60} returnKeyType="next" />

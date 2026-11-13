@@ -46,16 +46,10 @@ function RootNavigator() {
         <Stack.Screen name="set-password" />
       </Stack.Protected>
       <Stack.Protected guard={status === 'ready'}>
-        <Stack.Screen name="index" options={{ headerShown: true, title: 'Your groups', headerLargeTitle: true }} />
-        <Stack.Screen name="groups/[id]" options={{ headerShown: true, title: '' }} />
-        <Stack.Screen
-          name="groups/new"
-          options={{ headerShown: true, title: 'New group', presentation: 'modal' }}
-        />
-        <Stack.Screen
-          name="groups/join"
-          options={{ headerShown: true, title: 'Join a group', presentation: 'modal' }}
-        />
+        <Stack.Screen name="index" options={{ headerShown: true, title: 'Nights out', headerLargeTitle: true }} />
+        <Stack.Screen name="join" options={{ headerShown: true, title: 'Join with a code', presentation: 'modal' }} />
+        <Stack.Screen name="friends" options={{ headerShown: true, title: 'Friends' }} />
+        <Stack.Screen name="invite/[id]" options={{ headerShown: true, title: 'Invite friends', presentation: 'modal' }} />
         <Stack.Screen name="settings" options={{ headerShown: true, title: 'Settings' }} />
         <Stack.Screen name="change-password" options={{ headerShown: true, title: 'Change password' }} />
         <Stack.Screen name="sessions/[id]" options={{ headerShown: true, title: '' }} />

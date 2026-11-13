@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
-import { confirm } from '@/components/choose';
+import { choose, confirm, type Choice } from '@/components/choose';
 import { Icon } from '@/components/icon';
 import { Avatar, Row, Section } from '@/components/list';
 import { Screen } from '@/components/screen';
@@ -14,12 +14,14 @@ import { useLocationSharing } from '@/features/location/location-sharing-provide
 import { SharedMap, type MapPerson } from '@/features/location/shared-map';
 import { formatAge, REFRESH_INTERVAL_MS, sharingLabel, viewers } from '@/features/location/sharing';
 import { YourLocationCard } from '@/features/location/your-location-card';
-import { endReasonLabel, formatTime, formatWhen, sessionActions } from '@/features/plans/format';
+import { InviteCard } from '@/features/nights/invite-card';
+import { nightActions, personActions, roleLabel } from '@/features/nights/format';
+import { endReasonLabel, formatTime, formatWhen } from '@/features/plans/format';
 import { useFocusLoad } from '@/hooks/use-focus-load';
 import { useTheme } from '@/hooks/use-theme';
-import { api, toApiError } from '@/services';
+import { api, toApiError, type NightInvite, type SessionParticipant } from '@/services';
 
-export default function SessionScreen() {
+export default function NightScreen() {
   const theme = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useAuth();
@@ -29,28 +31,35 @@ export default function SessionScreen() {
   const load = useCallback(async () => {
     const session = await api.sessions.get(id);
     if (!session) return null;
-    const active = session.status === 'active';
-    const [participants, members, locations] = await Promise.all([
-      api.sessions.listParticipants(id),
-      api.groups.listMembers(session.group_id),
-      // RLS returns only what you're allowed to see (nothing unless you joined).
-      active ? api.location.listShared(id) : Promise.resolve([]),
+    const participants = await api.sessions.listParticipants(id);
+    const me = participants.find((p) => p.userId === user?.id) ?? null;
+    const open = session.status === 'scheduled' || session.status === 'active';
+    const [locations, invites, code, friends, myInvites] = await Promise.all([
+      // RLS returns only what you're allowed to see.
+      me && session.status === 'active' ? api.location.listShared(id) : Promise.resolve([]),
+      me && open ? api.invites.listForNight(id) : Promise.resolve([]),
+      me && open ? api.invites.myCode(id) : Promise.resolve(null),
+      me ? api.friends.overview() : Promise.resolve(null),
+      me ? Promise.resolve([]) : api.invites.listMine(),
       // Keep the phone's sharing state in step with what this screen shows.
       refreshSharing(),
     ]);
-    const myRole = members.find((m) => m.userId === user?.id)?.role ?? null;
-    return { session, participants, myRole, locations };
+    const linked = new Set(
+      friends ? [...friends.friends, ...friends.outgoing, ...friends.incoming].map((p) => p.userId) : [],
+    );
+    const myInvite = myInvites.find((i) => i.sessionId === id) ?? null;
+    return { session, participants, me, locations, invites, code, linked, myInvite };
   }, [id, user?.id, refreshSharing]);
   const { data, error, loading, reload } = useFocusLoad(load);
 
-  // While a night is live and this screen is open, keep the map and sharing states fresh.
-  const live = data?.session.status === 'active';
+  // While a night is open and this screen is showing, keep people, requests, and the map fresh.
+  const open = data?.session.status === 'active' || data?.session.status === 'scheduled';
   useFocusEffect(
     useCallback(() => {
-      if (!live) return;
+      if (!open) return;
       const timer = setInterval(() => void reload(), REFRESH_INTERVAL_MS);
       return () => clearInterval(timer);
-    }, [live, reload]),
+    }, [open, reload]),
   );
 
   async function run(key: string, action: () => Promise<unknown>, after?: () => void) {
@@ -82,16 +91,19 @@ export default function SessionScreen() {
   if (data === null) {
     return (
       <Screen hasHeader>
-        <ThemedText type="heading">This plan isn’t available anymore.</ThemedText>
+        <ThemedText type="heading">This night out isn’t available.</ThemedText>
+        <ThemedText themeColor="textSecondary">It may have been canceled, or you’re not in it anymore.</ThemedText>
         <Button label="Go back" onPress={() => router.back()} />
       </Screen>
     );
   }
 
-  const { session, participants, myRole, locations } = data;
+  const { session, participants, me, locations, invites, code, linked, myInvite } = data;
   const sessionId = session.id;
-  const me = participants.find((p) => p.userId === user?.id);
-  const amIn = me !== undefined;
+  const { plan } = session;
+  const myRole = me?.role ?? null;
+  const can = nightActions(session.status, myRole);
+
   const pointsByUser = new Map(locations.map((l) => [l.userId, l]));
   const mapPeople: MapPerson[] = participants.flatMap((p) => {
     const point = pointsByUser.get(p.userId);
@@ -99,8 +111,9 @@ export default function SessionScreen() {
       ? [{ userId: p.userId, name: p.displayName, latitude: point.latitude, longitude: point.longitude, recordedAt: point.recordedAt, isMe: p.userId === user?.id }]
       : [];
   });
-  const can = sessionActions(session, myRole, user?.id ?? null, amIn);
-  const { plan } = session;
+
+  const waitingForHost = invites.filter((i) => i.status === 'awaiting_host');
+  const invitedPending = invites.filter((i) => i.status === 'pending');
 
   const status = (() => {
     switch (session.status) {
@@ -132,6 +145,169 @@ export default function SessionScreen() {
     }
   })();
 
+  function openPerson(p: SessionParticipant) {
+    const isMe = p.userId === user?.id;
+    const powers = personActions(myRole, p.role, isMe);
+    const choices: Choice[] = [];
+    if (!isMe && me && !linked.has(p.userId)) {
+      choices.push({
+        label: 'Add friend',
+        onPress: () =>
+          void run('person', async () => {
+            const result = await api.friends.request(p.userId);
+            Alert.alert(
+              result === 'accepted' ? 'You’re friends' : 'Request sent',
+              result === 'accepted' ? `You and ${p.displayName} are now friends.` : `${p.displayName} can accept it from their Friends page.`,
+            );
+          }),
+      });
+    }
+    if (powers.canMakeCohost) {
+      choices.push({ label: 'Make co-host', onPress: () => void run('person', () => api.sessions.setRole(sessionId, p.userId, 'cohost')) });
+    }
+    if (powers.canMakeMember) {
+      choices.push({ label: 'Make regular member', onPress: () => void run('person', () => api.sessions.setRole(sessionId, p.userId, 'member')) });
+    }
+    if (powers.canRemove) {
+      choices.push({
+        label: `Remove ${p.displayName}`,
+        destructive: true,
+        onPress: () =>
+          confirm(
+            `Remove ${p.displayName}?`,
+            'They’ll lose access to this night right away, including everyone’s locations. They’d need the host’s OK to come back.',
+            'Remove',
+            () => void run('person', () => api.sessions.remove(sessionId, p.userId)),
+          ),
+      });
+    }
+    if (choices.length > 0) choose(p.displayName, choices);
+  }
+
+  function openRequest(i: NightInvite) {
+    const who = i.invitee.displayName;
+    choose(
+      i.viaCode ? `${who} wants to join` : `${i.invitedBy?.displayName ?? 'Someone'} wants to invite ${who}`,
+      [
+        {
+          label: i.viaCode ? `Let ${who} in` : 'Send the invite',
+          onPress: () => void run('review', () => api.invites.review(i.id, true)),
+        },
+        { label: 'Turn down', destructive: true, onPress: () => void run('review', () => api.invites.review(i.id, false)) },
+      ],
+      i.viaCode ? `They used ${i.invitedBy?.displayName ?? 'someone'}’s code.` : undefined,
+    );
+  }
+
+  function openInvited(i: NightInvite) {
+    const mine = i.invitedBy?.userId === user?.id;
+    if (!(mine || can.canReview)) return;
+    choose(i.invitee.displayName, [
+      { label: 'Cancel invite', destructive: true, onPress: () => void run('invite', () => api.invites.cancel(i.id)) },
+    ]);
+  }
+
+  function leave() {
+    const others = participants.filter((p) => p.userId !== user?.id);
+    let message =
+      session.status === 'active' ? 'You’ll leave this night out. Everyone else stays in.' : 'You’ll be taken off this plan.';
+    if (others.length === 0) {
+      message =
+        session.status === 'active' ? 'You’re the last one in, so the night will end.' : 'You’re the only one, so the plan will be canceled.';
+    } else if (myRole === 'host') {
+      const next = [...others].sort((a, b) => Number(b.role === 'cohost') - Number(a.role === 'cohost'))[0];
+      if (next) message = `${next.displayName} will become the host. ${message}`;
+    }
+    confirm(session.status === 'active' ? 'Heading home?' : 'Can’t make it?', message, 'Leave', () =>
+      void run('leave', () => api.sessions.leave(sessionId), () => router.back()),
+    );
+  }
+
+  // -------------------------------------------------------------------------
+  // Not in the night: an invite to answer, a request waiting for the host, or history.
+  // -------------------------------------------------------------------------
+  if (!me) {
+    const pendingInvite = myInvite?.status === 'pending' ? myInvite : null;
+    const myRequest = myInvite?.status === 'awaiting_host' ? myInvite : null;
+    return (
+      <>
+        <Stack.Screen options={{ title: plan.title }} />
+        <Screen
+          hasHeader
+          onRefresh={reload}
+          footer={
+            pendingInvite ? (
+              <>
+                <Button
+                  label="I’m in"
+                  icon="hand.raised.fill"
+                  busy={busy === 'accept'}
+                  onPress={() => void run('accept', () => api.invites.respond(pendingInvite.id, true))}
+                />
+                <Button
+                  label="Can’t make it"
+                  variant="secondary"
+                  disabled={busy !== null}
+                  onPress={() => void run('decline', () => api.invites.respond(pendingInvite.id, false), () => router.back())}
+                />
+              </>
+            ) : myRequest ? (
+              <Button
+                label="Withdraw request"
+                variant="secondary"
+                busy={busy === 'withdraw'}
+                onPress={() => void run('withdraw', () => api.invites.cancel(myRequest.id), () => router.back())}
+              />
+            ) : undefined
+          }>
+          <View
+            accessible
+            accessibilityLabel={
+              pendingInvite
+                ? `${pendingInvite.invitedBy?.displayName ?? 'Someone'} invited you. ${status.title}.`
+                : myRequest
+                  ? 'Waiting for the host to let you in.'
+                  : `${status.title}. ${status.detail}`
+            }
+            style={[styles.status, { backgroundColor: theme.surface }]}>
+            <Icon name={pendingInvite ? 'envelope.fill' : myRequest ? 'hourglass' : status.icon} size={28} color={status.color} />
+            <View style={styles.flex}>
+              <ThemedText type="heading">
+                {pendingInvite
+                  ? `${pendingInvite.invitedBy?.displayName ?? 'Someone'} invited you`
+                  : myRequest
+                    ? 'Waiting for the host'
+                    : status.title}
+              </ThemedText>
+              <ThemedText themeColor="textSecondary">
+                {pendingInvite
+                  ? `${status.title}. If you join, people in this night can see your name, and your location if you choose to share it.`
+                  : myRequest
+                    ? 'You’ll be in as soon as the host or a co-host says yes.'
+                    : status.detail}
+              </ThemedText>
+            </View>
+          </View>
+          <Section title="The plan">
+            {plan.place_name ? <Row title="Where" subtitle={plan.place_name} icon="mappin.and.ellipse" /> : null}
+            <Row title="Starts" subtitle={formatWhen(plan.starts_at)} icon="clock" />
+            <Row title="Home by about" subtitle={formatWhen(plan.expected_end_at)} icon="house" />
+          </Section>
+          {participants.length > 0 ? (
+            <Section title="Who’s going">
+              {participants.map((p) => (
+                <Row key={p.userId} title={p.displayName} detail={p.role === 'member' ? undefined : roleLabel(p.role)} leading={<Avatar name={p.displayName} />} />
+              ))}
+            </Section>
+          ) : null}
+        </Screen>
+      </>
+    );
+  }
+
+  // -------------------------------------------------------------------------
+  // In the night.
+  // -------------------------------------------------------------------------
   return (
     <>
       <Stack.Screen options={{ title: plan.title }} />
@@ -139,7 +315,7 @@ export default function SessionScreen() {
         hasHeader
         onRefresh={reload}
         footer={
-          can.canStart || can.canJoin || can.canLeave ? (
+          can.canStart || can.canLeave ? (
             <>
               {can.canStart ? (
                 <Button
@@ -149,24 +325,12 @@ export default function SessionScreen() {
                   busy={busy === 'start'}
                 />
               ) : null}
-              {can.canJoin ? (
-                <Button label="I’m in" icon="hand.raised.fill" onPress={() => void run('join', () => api.sessions.join(sessionId))} busy={busy === 'join'} />
-              ) : null}
               {can.canLeave ? (
                 <Button
-                  label="I’m heading home"
+                  label={session.status === 'active' ? 'I’m heading home' : 'Can’t make it'}
                   variant="secondary"
-                  icon="house.fill"
-                  onPress={() =>
-                    confirm(
-                      'Leave tonight?',
-                      participants.length <= 1
-                        ? 'You’re the last one in, so the night will end.'
-                        : 'You’ll leave this night out. Everyone else stays in.',
-                      'Leave',
-                      () => void run('leave', () => api.sessions.leave(sessionId)),
-                    )
-                  }
+                  icon={session.status === 'active' ? 'house.fill' : undefined}
+                  onPress={leave}
                   busy={busy === 'leave'}
                 />
               ) : null}
@@ -175,22 +339,21 @@ export default function SessionScreen() {
         }>
         <View
           accessible
-          accessibilityLabel={`${status.title}. ${status.detail}`}
+          accessibilityLabel={`${status.title}. ${status.detail} You’re ${myRole === 'member' ? 'a member' : `the ${roleLabel(myRole ?? 'member').toLowerCase()}`}.`}
           style={[styles.status, { backgroundColor: theme.surface }]}>
           <Icon name={status.icon} size={28} color={status.color} />
           <View style={styles.flex}>
             <ThemedText type="heading">{status.title}</ThemedText>
             {status.detail ? <ThemedText themeColor="textSecondary">{status.detail}</ThemedText> : null}
+            {myRole && myRole !== 'member' ? (
+              <ThemedText type="smallBold" themeColor="primaryText">
+                You’re the {roleLabel(myRole).toLowerCase()}
+              </ThemedText>
+            ) : null}
           </View>
         </View>
 
-        <Section title="The plan">
-          {plan.place_name ? <Row title="Where" subtitle={plan.place_name} icon="mappin.and.ellipse" /> : null}
-          <Row title="Starts" subtitle={formatWhen(plan.starts_at)} icon="clock" />
-          <Row title="Home by about" subtitle={formatWhen(plan.expected_end_at)} icon="house" />
-        </Section>
-
-        {session.status === 'active' && me && user ? (
+        {session.status === 'active' && user ? (
           <YourLocationCard
             sessionId={sessionId}
             state={me.locationSharing}
@@ -199,32 +362,81 @@ export default function SessionScreen() {
           />
         ) : null}
 
-        {session.status === 'active' && amIn && mapPeople.length > 0 ? <SharedMap people={mapPeople} /> : null}
+        {session.status === 'active' && mapPeople.length > 0 ? <SharedMap people={mapPeople} /> : null}
 
-        {session.status === 'active' ? (
-          <Section
-            title={participants.length === 1 ? '1 person in' : `${participants.length} people in`}
-            footer={
-              amIn
-                ? 'Check-ins come in a later update.'
-                : 'Join tonight to see where people are. Only people who joined can see shared locations.'
-            }>
-            {participants.map((p) => {
-              const point = pointsByUser.get(p.userId);
-              const sharingText =
-                p.locationSharing === 'sharing' && point
+        {can.canReview && waitingForHost.length > 0 ? (
+          <Section title="Waiting for your OK">
+            {waitingForHost.map((i) => (
+              <Row
+                key={i.id}
+                title={i.viaCode ? `${i.invitee.displayName} wants to join` : `Invite ${i.invitee.displayName}?`}
+                subtitle={i.viaCode ? `Used ${i.invitedBy?.displayName ?? 'someone'}’s code` : `${i.invitedBy?.displayName ?? 'Someone'} wants to invite them`}
+                icon="hourglass"
+                onPress={() => openRequest(i)}
+                accessibilityHint="Approve or turn down"
+              />
+            ))}
+          </Section>
+        ) : null}
+
+        <Section title="The plan">
+          {plan.place_name ? <Row title="Where" subtitle={plan.place_name} icon="mappin.and.ellipse" /> : null}
+          <Row title="Starts" subtitle={formatWhen(plan.starts_at)} icon="clock" />
+          <Row title="Home by about" subtitle={formatWhen(plan.expected_end_at)} icon="house" />
+        </Section>
+
+        <Section
+          title={participants.length === 1 ? '1 person in' : `${participants.length} people in`}
+          footer="Tap someone to add them as a friend or see options.">
+          {participants.map((p) => {
+            const point = pointsByUser.get(p.userId);
+            const sharingText =
+              session.status !== 'active'
+                ? undefined
+                : p.locationSharing === 'sharing' && point
                   ? `${sharingLabel('sharing')}, updated ${formatAge(point.recordedAt)}`
                   : sharingLabel(p.locationSharing);
-              return (
-                <Row
-                  key={p.userId}
-                  title={p.userId === user?.id ? `${p.displayName} (you)` : p.displayName}
-                  subtitle={`Joined ${formatTime(p.joinedAt)} · ${sharingText}`}
-                  leading={<Avatar name={p.displayName} />}
-                />
-              );
-            })}
+            return (
+              <Row
+                key={p.userId}
+                title={p.userId === user?.id ? `${p.displayName} (you)` : p.displayName}
+                subtitle={sharingText}
+                detail={p.role === 'member' ? undefined : roleLabel(p.role)}
+                leading={<Avatar name={p.displayName} />}
+                onPress={p.userId === user?.id ? undefined : () => openPerson(p)}
+                accessibilityHint="Shows options for this person"
+              />
+            );
+          })}
+        </Section>
+
+        {invitedPending.length > 0 || (!can.canReview && waitingForHost.length > 0) ? (
+          <Section title="Invited">
+            {invitedPending.map((i) => (
+              <Row
+                key={i.id}
+                title={i.invitee.displayName}
+                subtitle={`Invited by ${i.invitedBy?.displayName ?? 'someone'} · hasn’t answered`}
+                leading={<Avatar name={i.invitee.displayName} />}
+                onPress={i.invitedBy?.userId === user?.id || can.canReview ? () => openInvited(i) : undefined}
+              />
+            ))}
+            {!can.canReview
+              ? waitingForHost.map((i) => (
+                  <Row
+                    key={i.id}
+                    title={i.invitee.displayName}
+                    subtitle={i.viaCode ? 'Asked to join · waiting for the host' : 'Waiting for the host’s OK'}
+                    leading={<Avatar name={i.invitee.displayName} />}
+                    onPress={i.invitedBy?.userId === user?.id ? () => openInvited(i) : undefined}
+                  />
+                ))
+              : null}
           </Section>
+        ) : null}
+
+        {can.canInvite && myRole ? (
+          <InviteCard sessionId={sessionId} title={plan.title} myRole={myRole} code={code} peopleCount={participants.length} />
         ) : null}
 
         {can.canEnd || can.canCancel ? (
@@ -235,7 +447,7 @@ export default function SessionScreen() {
                 icon="stop.circle"
                 destructive
                 onPress={() =>
-                  confirm('End the night for everyone?', 'This ends it for the whole group.', 'End night', () =>
+                  confirm('End the night for everyone?', 'Location sharing stops for everyone, and shared locations are deleted.', 'End night', () =>
                     void run('end', () => api.sessions.end(sessionId)),
                   )
                 }
@@ -247,7 +459,7 @@ export default function SessionScreen() {
                 icon="xmark.circle"
                 destructive
                 onPress={() =>
-                  confirm('Cancel this plan?', 'It’ll be removed for everyone in the group.', 'Cancel plan', () =>
+                  confirm('Cancel this plan?', 'It’ll be canceled for everyone, and open invites stop working.', 'Cancel plan', () =>
                     void run('cancel', () => api.sessions.cancel(sessionId), () => router.back()),
                   )
                 }

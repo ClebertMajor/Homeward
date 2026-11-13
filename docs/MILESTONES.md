@@ -62,8 +62,8 @@ Goal: resolve open decisions and start everything with external wait times.
 - [x] **[server]** In-app invites to friends (members' invites need host approval, then the friend accepts)
 - [x] **[server]** Friends: request people you've been out with; mutual accept; quiet declines
 - [x] **[server]** RLS + tests: removed/declined people lose access, invitees see nothing until approved
-- [ ] **[ios]** Home = your nights + invites + requests; create night; invite (code + friends); approve requests; friends list
-- [ ] Hosted DB push together with the app PR (the current app still calls crew functions)
+- [x] **[ios]** Home = your nights + invites + requests; create night; invite (code + friends); approve requests; friends list (+ people you've been out with)
+- [ ] Hosted DB push right after the app PR merges (`npm run db:push`)
 
 **Exit criteria:** host creates a night, a friend joins by code, a member's invite is approved by the host, two people become friends; RLS tests pass.
 

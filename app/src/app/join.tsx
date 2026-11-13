@@ -1,14 +1,15 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { Alert } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
-import { normalizeInviteCode } from '@/features/groups/format';
+import { normalizeInviteCode } from '@/features/nights/format';
 import { api, toApiError } from '@/services';
 
-export default function JoinGroupScreen() {
+export default function JoinWithCodeScreen() {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -18,9 +19,12 @@ export default function JoinGroupScreen() {
     setBusy(true);
     setError(null);
     try {
-      const groupId = await api.groups.join(normalized);
+      const result = await api.invites.joinWithCode(normalized);
       router.dismiss();
-      router.push({ pathname: '/groups/[id]', params: { id: groupId } });
+      if (result.status === 'requested') {
+        Alert.alert('Request sent', 'The host needs to let you in. You’ll see the night here once they do.');
+      }
+      router.push({ pathname: '/sessions/[id]', params: { id: result.sessionId } });
     } catch (e) {
       setError(toApiError(e).message);
       setBusy(false);
@@ -30,9 +34,10 @@ export default function JoinGroupScreen() {
   return (
     <Screen
       hasHeader
-      footer={<Button label="Join group" onPress={join} busy={busy} disabled={normalized.length !== 8} />}>
+      footer={<Button label="Join" onPress={() => void join()} busy={busy} disabled={normalized.length !== 8} />}>
       <ThemedText themeColor="textSecondary">
-        Ask someone in the group for their 8-character invite code. Codes last 7 days.
+        Enter the 8-character code a friend sent you. If it’s from the host, you’re in right away. Otherwise the
+        host gets a request to let you in.
       </ThemedText>
       <TextField
         label="Invite code"

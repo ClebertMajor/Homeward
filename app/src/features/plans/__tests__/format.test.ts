@@ -1,4 +1,4 @@
-import { clampEnd, defaultPlanTimes, endReasonLabel, formatWhen, nowForStart, sessionActions } from '../format';
+import { clampEnd, defaultPlanTimes, endReasonLabel, formatWhen, nowForStart } from '../format';
 
 const HOUR = 3_600_000;
 
@@ -45,44 +45,5 @@ describe('endReasonLabel', () => {
     expect(endReasonLabel('timed_out')).toBe('Ended automatically');
     expect(endReasonLabel('everyone_left')).toMatch(/everyone left/);
     expect(endReasonLabel(null)).toBe('Ended');
-  });
-});
-
-describe('sessionActions (mirrors server rules)', () => {
-  const scheduled = { status: 'scheduled' as const, plan: { created_by: 'creator' } };
-  const active = { status: 'active' as const, plan: { created_by: 'creator' } };
-  const ended = { status: 'ended' as const, plan: { created_by: 'creator' } };
-
-  it('any member can start a scheduled night', () => {
-    expect(sessionActions(scheduled, 'member', 'me', false).canStart).toBe(true);
-    expect(sessionActions(scheduled, null, 'me', false).canStart).toBe(false);
-  });
-
-  it('members join active nights they are not in, and leave ones they are in', () => {
-    expect(sessionActions(active, 'member', 'me', false)).toMatchObject({ canJoin: true, canLeave: false });
-    expect(sessionActions(active, 'member', 'me', true)).toMatchObject({ canJoin: false, canLeave: true });
-  });
-
-  it('only owners/admins end for everyone', () => {
-    expect(sessionActions(active, 'member', 'me', true).canEnd).toBe(false);
-    expect(sessionActions(active, 'admin', 'me', true).canEnd).toBe(true);
-    expect(sessionActions(active, 'owner', 'me', false).canEnd).toBe(true);
-  });
-
-  it('creator or owner/admin can cancel before it starts', () => {
-    expect(sessionActions(scheduled, 'member', 'creator', false).canCancel).toBe(true);
-    expect(sessionActions(scheduled, 'member', 'me', false).canCancel).toBe(false);
-    expect(sessionActions(scheduled, 'admin', 'me', false).canCancel).toBe(true);
-    expect(sessionActions(active, 'owner', 'me', false).canCancel).toBe(false);
-  });
-
-  it('nothing is possible on an ended night', () => {
-    expect(sessionActions(ended, 'owner', 'creator', true)).toEqual({
-      canStart: false,
-      canJoin: false,
-      canLeave: false,
-      canEnd: false,
-      canCancel: false,
-    });
   });
 });
