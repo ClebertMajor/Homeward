@@ -7,8 +7,9 @@ import { Icon } from '@/components/icon';
 import { Avatar, Row, Section } from '@/components/list';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
-import { Spacing, TapTarget } from '@/constants/theme';
+import { Radius, Spacing, TapTarget } from '@/constants/theme';
 import { useAuth } from '@/features/auth/auth-provider';
+import { useLocationSharing } from '@/features/location/location-sharing-provider';
 import { memberCountLabel, roleLabel } from '@/features/groups/format';
 import { useFocusLoad } from '@/hooks/use-focus-load';
 import { useTheme } from '@/hooks/use-theme';
@@ -17,6 +18,7 @@ import { api } from '@/services';
 export default function GroupsScreen() {
   const theme = useTheme();
   const { profile } = useAuth();
+  const sharing = useLocationSharing();
   const load = useCallback(async () => {
     const list = await api.groups.listMine();
     const active = await api.sessions.activeGroupIds(list.map((g) => g.id));
@@ -50,6 +52,23 @@ export default function GroupsScreen() {
       <Screen hasHeader onRefresh={reload} footer={groups && groups.length > 0 ? actions : undefined}>
         {profile ? (
           <ThemedText themeColor="textSecondary">Hey {profile.display_name}.</ThemedText>
+        ) : null}
+
+        {sharing.sharingSessionIds.length > 0 ? (
+          <View style={[styles.sharing, { backgroundColor: theme.surface }]}>
+            <View style={styles.sharingHeader} accessible accessibilityLabel="You’re sharing your location with people in tonight’s night out.">
+              <Icon name="location.fill" color="success" />
+              <ThemedText type="defaultBold" style={styles.flex}>
+                You’re sharing your location with people in tonight’s night out.
+              </ThemedText>
+            </View>
+            <Button
+              label="Stop sharing with everyone"
+              icon="location.slash.fill"
+              variant="dangerQuiet"
+              onPress={() => void sharing.stopEverywhere()}
+            />
+          </View>
         ) : null}
 
         {loading && !groups ? (
@@ -103,4 +122,7 @@ const styles = StyleSheet.create({
   empty: { alignItems: 'center', gap: Spacing.three, paddingTop: Spacing.five },
   emptyActions: { alignSelf: 'stretch', gap: Spacing.three, paddingTop: Spacing.three },
   center: { textAlign: 'center' },
+  flex: { flex: 1 },
+  sharing: { gap: Spacing.three, padding: Spacing.three, borderRadius: Radius.lg },
+  sharingHeader: { flexDirection: 'row', gap: Spacing.two, alignItems: 'center' },
 });

@@ -10,10 +10,12 @@ import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/features/auth/auth-provider';
+import { useLocationSharing } from '@/features/location/location-sharing-provider';
 import { api, toApiError, type Campus } from '@/services';
 
 export default function SettingsScreen() {
   const { user, profile, refreshProfile } = useAuth();
+  const sharing = useLocationSharing();
   const [name, setName] = useState(profile?.display_name ?? '');
   const [campusId, setCampusId] = useState<string | null>(profile?.campus_id ?? null);
   const [campuses, setCampuses] = useState<Campus[]>([]);
@@ -88,9 +90,29 @@ export default function SettingsScreen() {
         <Button label="Save changes" onPress={save} busy={busy === 'save'} disabled={!dirty} />
       </View>
 
+      <Section
+        title="Location"
+        footer={
+          sharing.sharingSessionIds.length > 0
+            ? 'You’re sharing your location right now. This stops it everywhere and deletes your shared spots.'
+            : 'You’re not sharing your location anywhere. You can turn it on from a night out.'
+        }>
+        <Row
+          title="Stop sharing with everyone"
+          icon="location.slash.fill"
+          destructive
+          onPress={() => void sharing.stopEverywhere()}
+        />
+      </Section>
+
       <Section title="Account">
         <Row title="Signed in as" subtitle={user?.email ?? undefined} />
-        <Row title="Sign out" icon="rectangle.portrait.and.arrow.right" onPress={() => void api.auth.signOut()} />
+        <Row
+          title="Sign out"
+          icon="rectangle.portrait.and.arrow.right"
+          accessibilityHint="Also stops sharing your location"
+          onPress={() => void sharing.stopEverywhere().finally(() => void api.auth.signOut())}
+        />
       </Section>
 
       <Section footer="Deleting your account removes your data from our servers right away.">

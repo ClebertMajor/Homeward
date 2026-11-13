@@ -1,4 +1,4 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
 
@@ -10,6 +10,10 @@ import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useAuth } from '@/features/auth/auth-provider';
+import { useLocationSharing } from '@/features/location/location-sharing-provider';
+import { SharedMap, type MapPerson } from '@/features/location/shared-map';
+import { formatAge, REFRESH_INTERVAL_MS, sharingLabel, viewers } from '@/features/location/sharing';
+import { YourLocationCard } from '@/features/location/your-location-card';
 import { endReasonLabel, formatTime, formatWhen, sessionActions } from '@/features/plans/format';
 import { useFocusLoad } from '@/hooks/use-focus-load';
 import { useTheme } from '@/hooks/use-theme';
@@ -20,18 +24,34 @@ export default function SessionScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useAuth();
   const [busy, setBusy] = useState<string | null>(null);
+  const { refresh: refreshSharing } = useLocationSharing();
 
   const load = useCallback(async () => {
     const session = await api.sessions.get(id);
     if (!session) return null;
-    const [participants, members] = await Promise.all([
+    const active = session.status === 'active';
+    const [participants, members, locations] = await Promise.all([
       api.sessions.listParticipants(id),
       api.groups.listMembers(session.group_id),
+      // RLS returns only what you're allowed to see (nothing unless you joined).
+      active ? api.location.listShared(id) : Promise.resolve([]),
+      // Keep the phone's sharing state in step with what this screen shows.
+      refreshSharing(),
     ]);
     const myRole = members.find((m) => m.userId === user?.id)?.role ?? null;
-    return { session, participants, myRole };
-  }, [id, user?.id]);
+    return { session, participants, myRole, locations };
+  }, [id, user?.id, refreshSharing]);
   const { data, error, loading, reload } = useFocusLoad(load);
+
+  // While a night is live and this screen is open, keep the map and sharing states fresh.
+  const live = data?.session.status === 'active';
+  useFocusEffect(
+    useCallback(() => {
+      if (!live) return;
+      const timer = setInterval(() => void reload(), REFRESH_INTERVAL_MS);
+      return () => clearInterval(timer);
+    }, [live, reload]),
+  );
 
   async function run(key: string, action: () => Promise<unknown>, after?: () => void) {
     setBusy(key);
@@ -68,9 +88,17 @@ export default function SessionScreen() {
     );
   }
 
-  const { session, participants, myRole } = data;
+  const { session, participants, myRole, locations } = data;
   const sessionId = session.id;
-  const amIn = participants.some((p) => p.userId === user?.id);
+  const me = participants.find((p) => p.userId === user?.id);
+  const amIn = me !== undefined;
+  const pointsByUser = new Map(locations.map((l) => [l.userId, l]));
+  const mapPeople: MapPerson[] = participants.flatMap((p) => {
+    const point = pointsByUser.get(p.userId);
+    return point
+      ? [{ userId: p.userId, name: p.displayName, latitude: point.latitude, longitude: point.longitude, recordedAt: point.recordedAt, isMe: p.userId === user?.id }]
+      : [];
+  });
   const can = sessionActions(session, myRole, user?.id ?? null, amIn);
   const { plan } = session;
 
@@ -162,18 +190,40 @@ export default function SessionScreen() {
           <Row title="Home by about" subtitle={formatWhen(plan.expected_end_at)} icon="house" />
         </Section>
 
+        {session.status === 'active' && me && user ? (
+          <YourLocationCard
+            sessionId={sessionId}
+            state={me.locationSharing}
+            viewerNames={viewers(participants, user.id).map((p) => p.displayName)}
+            onChanged={() => void reload()}
+          />
+        ) : null}
+
+        {session.status === 'active' && amIn && mapPeople.length > 0 ? <SharedMap people={mapPeople} /> : null}
+
         {session.status === 'active' ? (
           <Section
             title={participants.length === 1 ? '1 person in' : `${participants.length} people in`}
-            footer="Check-ins and location sharing come in a later update.">
-            {participants.map((p) => (
-              <Row
-                key={p.userId}
-                title={p.userId === user?.id ? `${p.displayName} (you)` : p.displayName}
-                subtitle={`Joined ${formatTime(p.joinedAt)}`}
-                leading={<Avatar name={p.displayName} />}
-              />
-            ))}
+            footer={
+              amIn
+                ? 'Check-ins come in a later update.'
+                : 'Join tonight to see where people are. Only people who joined can see shared locations.'
+            }>
+            {participants.map((p) => {
+              const point = pointsByUser.get(p.userId);
+              const sharingText =
+                p.locationSharing === 'sharing' && point
+                  ? `${sharingLabel('sharing')}, updated ${formatAge(point.recordedAt)}`
+                  : sharingLabel(p.locationSharing);
+              return (
+                <Row
+                  key={p.userId}
+                  title={p.userId === user?.id ? `${p.displayName} (you)` : p.displayName}
+                  subtitle={`Joined ${formatTime(p.joinedAt)} · ${sharingText}`}
+                  leading={<Avatar name={p.displayName} />}
+                />
+              );
+            })}
           </Section>
         ) : null}
 

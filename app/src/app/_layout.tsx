@@ -6,6 +6,7 @@ import { useColorScheme } from 'react-native';
 
 import { Colors } from '@/constants/theme';
 import { AuthProvider, useAuth } from '@/features/auth/auth-provider';
+import { LocationSharingProvider } from '@/features/location/location-sharing-provider';
 import { useTheme } from '@/hooks/use-theme';
 
 void SplashScreen.preventAutoHideAsync();
@@ -86,7 +87,9 @@ export default function RootLayout() {
     <ThemeProvider value={navTheme}>
       <StatusBar style="auto" />
       <AuthProvider>
-        <RootNavigator />
+        <LocationSharingProvider>
+          <RootNavigator />
+        </LocationSharingProvider>
       </AuthProvider>
     </ThemeProvider>
   );
