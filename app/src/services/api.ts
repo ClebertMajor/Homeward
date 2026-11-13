@@ -6,7 +6,7 @@ type Tables = Database['public']['Tables'];
 
 export type Campus = Pick<
   Tables['campuses']['Row'],
-  'id' | 'name' | 'short_name' | 'security_phone' | 'security_phone_label'
+  'id' | 'name' | 'short_name' | 'security_phone' | 'security_phone_label' | 'center_lat' | 'center_lng'
 >;
 export type Profile = Tables['profiles']['Row'];
 
