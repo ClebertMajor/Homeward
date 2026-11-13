@@ -3,6 +3,7 @@
 import type {
   Api,
   AuthUser,
+  CheckInStage,
   InviteStatus,
   JoinResult,
   LocationSharingState,
@@ -136,19 +137,21 @@ export const supabaseApi: Api = {
       const rows = unwrap(
         await supabase
           .from('session_participants')
-          .select('role, session:sessions!inner(*, plan:plans(*))')
+          .select('role, check_in_due_at, session:sessions!inner(*, plan:plans(*))')
           .eq('user_id', userId)
           .is('left_at', null)
           .in('session.status', ['scheduled', 'active']),
       );
       const nights = rows.flatMap((r) =>
-        r.session ? toSessionWithPlan(r.session).map((s) => ({ ...s, myRole: toRole(r.role) })) : [],
+        r.session
+          ? toSessionWithPlan(r.session).map((s) => ({ ...s, myRole: toRole(r.role), myCheckInDueAt: r.check_in_due_at }))
+          : [],
       );
       if (nights.length === 0) return [];
       const people = unwrap(
         await supabase
           .from('session_participants')
-          .select('session_id')
+          .select('session_id, check_in_stage')
           .in(
             'session_id',
             nights.map((n) => n.id),
@@ -156,9 +159,13 @@ export const supabaseApi: Api = {
           .is('left_at', null),
       );
       const counts = new Map<string, number>();
-      for (const p of people) counts.set(p.session_id, (counts.get(p.session_id) ?? 0) + 1);
+      const missed = new Set<string>();
+      for (const p of people) {
+        counts.set(p.session_id, (counts.get(p.session_id) ?? 0) + 1);
+        if (p.check_in_stage >= 3) missed.add(p.session_id);
+      }
       return nights
-        .map((n) => ({ ...n, peopleCount: counts.get(n.id) ?? 1 }))
+        .map((n) => ({ ...n, peopleCount: counts.get(n.id) ?? 1, someoneMissed: missed.has(n.id) }))
         .sort((a, b) =>
           a.status !== b.status
             ? a.status === 'active'
@@ -177,7 +184,9 @@ export const supabaseApi: Api = {
       const rows = unwrap(
         await supabase
           .from('session_participants')
-          .select('user_id, role, joined_at, location_sharing')
+          .select(
+            'user_id, role, joined_at, location_sharing, check_ins_enabled, check_in_due_at, last_checked_in_at, check_in_snooze_used, check_in_stage',
+          )
           .eq('session_id', sessionId)
           .is('left_at', null)
           .order('joined_at'),
@@ -190,6 +199,13 @@ export const supabaseApi: Api = {
           role: toRole(r.role),
           joinedAt: r.joined_at,
           locationSharing: toSharingState(r.location_sharing),
+          checkIn: {
+            enabled: r.check_ins_enabled,
+            dueAt: r.check_in_due_at,
+            lastCheckedInAt: r.last_checked_in_at,
+            snoozeUsed: r.check_in_snooze_used,
+            stage: toStage(r.check_in_stage),
+          },
         }))
         .sort((a, b) => ROLE_ORDER[a.role] - ROLE_ORDER[b.role]);
     },
@@ -224,6 +240,21 @@ export const supabaseApi: Api = {
     },
     async remove(sessionId, userId) {
       check(await supabase.rpc('remove_participant', { p_session_id: sessionId, p_user_id: userId }));
+    },
+  },
+
+  checkIns: {
+    async checkIn(sessionId) {
+      return new Date(unwrap(await supabase.rpc('check_in', { p_session_id: sessionId })));
+    },
+    async snooze(sessionId) {
+      return new Date(unwrap(await supabase.rpc('snooze_check_in', { p_session_id: sessionId })));
+    },
+    async setEnabled(sessionId, enabled) {
+      check(await supabase.rpc('set_check_ins_enabled', { p_session_id: sessionId, p_enabled: enabled }));
+    },
+    async setInterval(sessionId, minutes) {
+      check(await supabase.rpc('set_check_in_interval', { p_session_id: sessionId, p_minutes: minutes }));
     },
   },
 
@@ -426,6 +457,10 @@ const INVITE_STATUSES: readonly InviteStatus[] = [
   'rejected',
   'canceled',
 ];
+
+function toStage(value: number): CheckInStage {
+  return value >= 3 ? 3 : value === 2 ? 2 : value === 1 ? 1 : 0;
+}
 
 /** Unknown roles read as 'member' so the app never shows powers someone doesn't have. */
 function toRole(value: string): NightRole {

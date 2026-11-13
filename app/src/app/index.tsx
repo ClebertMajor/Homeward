@@ -9,6 +9,7 @@ import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing, TapTarget } from '@/constants/theme';
 import { useAuth } from '@/features/auth/auth-provider';
+import { syncAllReminders } from '@/features/checkins/reminders';
 import { useLocationSharing } from '@/features/location/location-sharing-provider';
 import { isManager, peopleCountLabel, roleLabel } from '@/features/nights/format';
 import { formatTime, formatWhen } from '@/features/plans/format';
@@ -25,7 +26,9 @@ function openNight(id: string) {
 
 function nightSubtitle(n: NightSummary): string {
   const when = n.status === 'active' ? `Out now since ${formatTime(n.started_at ?? n.plan.starts_at)}` : formatWhen(n.plan.starts_at);
-  return [when, n.plan.place_name, peopleCountLabel(n.peopleCount)].filter(Boolean).join(' · ');
+  return [n.someoneMissed ? 'Someone missed a check-in' : null, when, n.plan.place_name, peopleCountLabel(n.peopleCount)]
+    .filter(Boolean)
+    .join(' · ');
 }
 
 function inviteTitle(i: InviteForMe): string {
@@ -48,6 +51,12 @@ export default function HomeScreen() {
       api.invites.listMine(),
       api.friends.overview(),
     ]);
+    // Keep phone reminders in step with the server, and drop ones for nights you've left.
+    void syncAllReminders(
+      nights
+        .filter((n) => n.status === 'active')
+        .map((n) => ({ sessionId: n.id, title: n.plan.title, dueAt: n.myCheckInDueAt })),
+    );
     return { nights, invites, friendRequests: friends.incoming.length };
   }, []);
   const { data, error, loading, reload } = useFocusLoad(load);
