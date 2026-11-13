@@ -101,7 +101,7 @@ export const supabaseApi: Api = {
       return unwrap(
         await supabase
           .from('campuses')
-          .select('id, name, short_name, security_phone, security_phone_label')
+          .select('id, name, short_name, security_phone, security_phone_label, center_lat, center_lng')
           .order('name'),
       );
     },

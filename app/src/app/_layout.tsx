@@ -2,7 +2,8 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider, type Theme as NavTheme }
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo } from 'react';
-import { useColorScheme } from 'react-native';
+import { StyleSheet, useColorScheme } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { Colors } from '@/constants/theme';
 import { AuthProvider, useAuth } from '@/features/auth/auth-provider';
@@ -82,13 +83,20 @@ export default function RootLayout() {
   }, [scheme]);
 
   return (
-    <ThemeProvider value={navTheme}>
-      <StatusBar style="auto" />
-      <AuthProvider>
-        <LocationSharingProvider>
-          <RootNavigator />
-        </LocationSharingProvider>
-      </AuthProvider>
-    </ThemeProvider>
+    // Gesture root is needed by the night screen's bottom sheet.
+    <GestureHandlerRootView style={styles.root}>
+      <ThemeProvider value={navTheme}>
+        <StatusBar style="auto" />
+        <AuthProvider>
+          <LocationSharingProvider>
+            <RootNavigator />
+          </LocationSharingProvider>
+        </AuthProvider>
+      </ThemeProvider>
+    </GestureHandlerRootView>
   );
 }
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+});

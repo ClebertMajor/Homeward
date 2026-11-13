@@ -1,6 +1,8 @@
+import BottomSheet, { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
+import { useCallback, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, StyleSheet, useColorScheme, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
 import { choose, confirm, type Choice } from '@/components/choose';
@@ -11,11 +13,12 @@ import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useAuth } from '@/features/auth/auth-provider';
 import { useLocationSharing } from '@/features/location/location-sharing-provider';
-import { SharedMap, type MapPerson } from '@/features/location/shared-map';
+import { NightMap, type MapPerson } from '@/features/location/night-map';
 import { formatAge, REFRESH_INTERVAL_MS, sharingLabel, viewers } from '@/features/location/sharing';
 import { YourLocationCard } from '@/features/location/your-location-card';
 import { InviteCard } from '@/features/nights/invite-card';
 import { nightActions, personActions, roleLabel } from '@/features/nights/format';
+import { PeopleStrip } from '@/features/nights/people-strip';
 import { endReasonLabel, formatTime, formatWhen } from '@/features/plans/format';
 import { useFocusLoad } from '@/hooks/use-focus-load';
 import { useTheme } from '@/hooks/use-theme';
@@ -27,6 +30,13 @@ export default function NightScreen() {
   const { user } = useAuth();
   const [busy, setBusy] = useState<string | null>(null);
   const { refresh: refreshSharing } = useLocationSharing();
+  const { profile } = useAuth();
+  const scheme = useColorScheme();
+  const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
+  const [sheetIndex, setSheetIndex] = useState(1);
+  const [focus, setFocus] = useState<{ userId: string; at: number } | null>(null);
+  const sheetRef = useRef<BottomSheet>(null);
 
   const load = useCallback(async () => {
     const session = await api.sessions.get(id);
@@ -34,13 +44,14 @@ export default function NightScreen() {
     const participants = await api.sessions.listParticipants(id);
     const me = participants.find((p) => p.userId === user?.id) ?? null;
     const open = session.status === 'scheduled' || session.status === 'active';
-    const [locations, invites, code, friends, myInvites] = await Promise.all([
+    const [locations, invites, code, friends, myInvites, campuses] = await Promise.all([
       // RLS returns only what you're allowed to see.
       me && session.status === 'active' ? api.location.listShared(id) : Promise.resolve([]),
       me && open ? api.invites.listForNight(id) : Promise.resolve([]),
       me && open ? api.invites.myCode(id) : Promise.resolve(null),
       me ? api.friends.overview() : Promise.resolve(null),
       me ? Promise.resolve([]) : api.invites.listMine(),
+      me ? api.profiles.listCampuses() : Promise.resolve([]),
       // Keep the phone's sharing state in step with what this screen shows.
       refreshSharing(),
     ]);
@@ -48,8 +59,9 @@ export default function NightScreen() {
       friends ? [...friends.friends, ...friends.outgoing, ...friends.incoming].map((p) => p.userId) : [],
     );
     const myInvite = myInvites.find((i) => i.sessionId === id) ?? null;
-    return { session, participants, me, locations, invites, code, linked, myInvite };
-  }, [id, user?.id, refreshSharing]);
+    const campus = campuses.find((c) => c.id === profile?.campus_id) ?? campuses[0] ?? null;
+    return { session, participants, me, locations, invites, code, linked, myInvite, campus };
+  }, [id, user?.id, profile?.campus_id, refreshSharing]);
   const { data, error, loading, reload } = useFocusLoad(load);
 
   // While a night is open and this screen is showing, keep people, requests, and the map fresh.
@@ -98,7 +110,7 @@ export default function NightScreen() {
     );
   }
 
-  const { session, participants, me, locations, invites, code, linked, myInvite } = data;
+  const { session, participants, me, locations, invites, code, linked, myInvite, campus } = data;
   const sessionId = session.id;
   const { plan } = session;
   const myRole = me?.role ?? null;
@@ -308,171 +320,223 @@ export default function NightScreen() {
   // -------------------------------------------------------------------------
   // In the night.
   // -------------------------------------------------------------------------
+  const headerHeight = insets.top + 44;
+  const sheetFractions = [0.22, 0.5, 0.92];
+  const sheetHeight = windowHeight * (sheetFractions[sheetIndex] ?? 0.5);
+  const sharingCount = mapPeople.length;
+  const mapNotice =
+    session.status === 'scheduled'
+      ? 'The map goes live when the night starts'
+      : sharingCount === 0
+        ? 'Nobody’s sharing their location yet'
+        : undefined;
+
   return (
     <>
-      <Stack.Screen options={{ title: plan.title }} />
-      <Screen
-        hasHeader
-        onRefresh={reload}
-        footer={
-          can.canStart || can.canLeave ? (
-            <>
-              {can.canStart ? (
-                <Button
-                  label="Start now"
-                  icon="moon.stars.fill"
-                  onPress={() => void run('start', () => api.sessions.start(sessionId))}
-                  busy={busy === 'start'}
-                />
-              ) : null}
-              {can.canLeave ? (
-                <Button
-                  label={session.status === 'active' ? 'I’m heading home' : 'Can’t make it'}
-                  variant="secondary"
-                  icon={session.status === 'active' ? 'house.fill' : undefined}
-                  onPress={leave}
-                  busy={busy === 'leave'}
-                />
-              ) : null}
-            </>
-          ) : undefined
-        }>
-        <View
-          accessible
-          accessibilityLabel={`${status.title}. ${status.detail} You’re ${myRole === 'member' ? 'a member' : `the ${roleLabel(myRole ?? 'member').toLowerCase()}`}.`}
-          style={[styles.status, { backgroundColor: theme.surface }]}>
-          <Icon name={status.icon} size={28} color={status.color} />
-          <View style={styles.flex}>
-            <ThemedText type="heading">{status.title}</ThemedText>
-            {status.detail ? <ThemedText themeColor="textSecondary">{status.detail}</ThemedText> : null}
-            {myRole && myRole !== 'member' ? (
-              <ThemedText type="smallBold" themeColor="primaryText">
-                You’re the {roleLabel(myRole).toLowerCase()}
-              </ThemedText>
+      <Stack.Screen
+        options={{
+          title: plan.title,
+          headerTransparent: true,
+          headerBlurEffect: scheme === 'dark' ? 'systemChromeMaterialDark' : 'systemChromeMaterialLight',
+        }}
+      />
+      <View style={[styles.root, { backgroundColor: theme.background }]}>
+        <NightMap
+          people={mapPeople}
+          fallback={
+            campus
+              ? { latitude: campus.center_lat, longitude: campus.center_lng }
+              : { latitude: 39.8, longitude: -98.6 } // no campus loaded: middle of the US, zoomed out by the user
+          }
+          padding={{ top: headerHeight, bottom: Math.min(sheetHeight, windowHeight * 0.5) }}
+          notice={mapNotice}
+          focus={focus}
+        />
+        <BottomSheet
+          ref={sheetRef}
+          index={1}
+          snapPoints={sheetFractions.map((f) => `${Math.round(f * 100)}%`)}
+          onChange={(i) => {
+            if (i >= 0) setSheetIndex(i);
+          }}
+          enableDynamicSizing={false}
+          backgroundStyle={{ backgroundColor: theme.background }}
+          handleIndicatorStyle={{ backgroundColor: theme.border, width: 44 }}
+          accessible={false}>
+          <BottomSheetScrollView
+            contentContainerStyle={[styles.sheet, { paddingBottom: insets.bottom + Spacing.five }]}>
+            <PeopleStrip
+              people={participants}
+              myUserId={user?.id ?? null}
+              lastSeen={new Map(locations.map((l) => [l.userId, l.recordedAt]))}
+              live={session.status === 'active'}
+              onFocus={(userId) => {
+                setFocus({ userId, at: Date.now() });
+                sheetRef.current?.snapToIndex(0);
+              }}
+            />
+
+            <View
+              accessible
+              accessibilityLabel={`${status.title}. ${status.detail} You’re ${myRole === 'member' ? 'a member' : `the ${roleLabel(myRole ?? 'member').toLowerCase()}`}.`}
+              style={[styles.status, { backgroundColor: theme.surface }]}>
+              <Icon name={status.icon} size={28} color={status.color} />
+              <View style={styles.flex}>
+                <ThemedText type="heading">{status.title}</ThemedText>
+                {status.detail ? <ThemedText themeColor="textSecondary">{status.detail}</ThemedText> : null}
+                {myRole && myRole !== 'member' ? (
+                  <ThemedText type="smallBold" themeColor="primaryText">
+                    You’re the {roleLabel(myRole).toLowerCase()}
+                  </ThemedText>
+                ) : null}
+              </View>
+            </View>
+
+            {can.canStart || can.canLeave ? (
+              <View style={styles.actions}>
+                {can.canStart ? (
+                  <Button
+                    label="Start now"
+                    icon="moon.stars.fill"
+                    onPress={() => void run('start', () => api.sessions.start(sessionId))}
+                    busy={busy === 'start'}
+                  />
+                ) : null}
+                {can.canLeave ? (
+                  <Button
+                    label={session.status === 'active' ? 'I’m heading home' : 'Can’t make it'}
+                    variant="secondary"
+                    icon={session.status === 'active' ? 'house.fill' : undefined}
+                    onPress={leave}
+                    busy={busy === 'leave'}
+                  />
+                ) : null}
+              </View>
             ) : null}
-          </View>
-        </View>
 
-        {session.status === 'active' && user ? (
-          <YourLocationCard
-            sessionId={sessionId}
-            state={me.locationSharing}
-            viewerNames={viewers(participants, user.id).map((p) => p.displayName)}
-            onChanged={() => void reload()}
-          />
-        ) : null}
-
-        {session.status === 'active' && mapPeople.length > 0 ? <SharedMap people={mapPeople} /> : null}
-
-        {can.canReview && waitingForHost.length > 0 ? (
-          <Section title="Waiting for your OK">
-            {waitingForHost.map((i) => (
-              <Row
-                key={i.id}
-                title={i.viaCode ? `${i.invitee.displayName} wants to join` : `Invite ${i.invitee.displayName}?`}
-                subtitle={i.viaCode ? `Used ${i.invitedBy?.displayName ?? 'someone'}’s code` : `${i.invitedBy?.displayName ?? 'Someone'} wants to invite them`}
-                icon="hourglass"
-                onPress={() => openRequest(i)}
-                accessibilityHint="Approve or turn down"
+            {session.status === 'active' && user ? (
+              <YourLocationCard
+                sessionId={sessionId}
+                state={me.locationSharing}
+                viewerNames={viewers(participants, user.id).map((p) => p.displayName)}
+                onChanged={() => void reload()}
               />
-            ))}
-          </Section>
-        ) : null}
+            ) : null}
 
-        <Section title="The plan">
-          {plan.place_name ? <Row title="Where" subtitle={plan.place_name} icon="mappin.and.ellipse" /> : null}
-          <Row title="Starts" subtitle={formatWhen(plan.starts_at)} icon="clock" />
-          <Row title="Home by about" subtitle={formatWhen(plan.expected_end_at)} icon="house" />
-        </Section>
+            {can.canReview && waitingForHost.length > 0 ? (
+              <Section title="Waiting for your OK">
+                {waitingForHost.map((i) => (
+                  <Row
+                    key={i.id}
+                    title={i.viaCode ? `${i.invitee.displayName} wants to join` : `Invite ${i.invitee.displayName}?`}
+                    subtitle={i.viaCode ? `Used ${i.invitedBy?.displayName ?? 'someone'}’s code` : `${i.invitedBy?.displayName ?? 'Someone'} wants to invite them`}
+                    icon="hourglass"
+                    onPress={() => openRequest(i)}
+                    accessibilityHint="Approve or turn down"
+                  />
+                ))}
+              </Section>
+            ) : null}
 
-        <Section
-          title={participants.length === 1 ? '1 person in' : `${participants.length} people in`}
-          footer="Tap someone to add them as a friend or see options.">
-          {participants.map((p) => {
-            const point = pointsByUser.get(p.userId);
-            const sharingText =
-              session.status !== 'active'
-                ? undefined
-                : p.locationSharing === 'sharing' && point
-                  ? `${sharingLabel('sharing')}, updated ${formatAge(point.recordedAt)}`
-                  : sharingLabel(p.locationSharing);
-            return (
-              <Row
-                key={p.userId}
-                title={p.userId === user?.id ? `${p.displayName} (you)` : p.displayName}
-                subtitle={sharingText}
-                detail={p.role === 'member' ? undefined : roleLabel(p.role)}
-                leading={<Avatar name={p.displayName} />}
-                onPress={p.userId === user?.id ? undefined : () => openPerson(p)}
-                accessibilityHint="Shows options for this person"
-              />
-            );
-          })}
-        </Section>
+            <Section title="The plan">
+              {plan.place_name ? <Row title="Where" subtitle={plan.place_name} icon="mappin.and.ellipse" /> : null}
+              <Row title="Starts" subtitle={formatWhen(plan.starts_at)} icon="clock" />
+              <Row title="Home by about" subtitle={formatWhen(plan.expected_end_at)} icon="house" />
+            </Section>
 
-        {invitedPending.length > 0 || (!can.canReview && waitingForHost.length > 0) ? (
-          <Section title="Invited">
-            {invitedPending.map((i) => (
-              <Row
-                key={i.id}
-                title={i.invitee.displayName}
-                subtitle={`Invited by ${i.invitedBy?.displayName ?? 'someone'} · hasn’t answered`}
-                leading={<Avatar name={i.invitee.displayName} />}
-                onPress={i.invitedBy?.userId === user?.id || can.canReview ? () => openInvited(i) : undefined}
-              />
-            ))}
-            {!can.canReview
-              ? waitingForHost.map((i) => (
+            <Section
+              title={participants.length === 1 ? '1 person in' : `${participants.length} people in`}
+              footer="Tap someone to add them as a friend or see options.">
+              {participants.map((p) => {
+                const point = pointsByUser.get(p.userId);
+                const sharingText =
+                  session.status !== 'active'
+                    ? undefined
+                    : p.locationSharing === 'sharing' && point
+                      ? `${sharingLabel('sharing')}, updated ${formatAge(point.recordedAt)}`
+                      : sharingLabel(p.locationSharing);
+                return (
+                  <Row
+                    key={p.userId}
+                    title={p.userId === user?.id ? `${p.displayName} (you)` : p.displayName}
+                    subtitle={sharingText}
+                    detail={p.role === 'member' ? undefined : roleLabel(p.role)}
+                    leading={<Avatar name={p.displayName} />}
+                    onPress={p.userId === user?.id ? undefined : () => openPerson(p)}
+                    accessibilityHint="Shows options for this person"
+                  />
+                );
+              })}
+            </Section>
+
+            {invitedPending.length > 0 || (!can.canReview && waitingForHost.length > 0) ? (
+              <Section title="Invited">
+                {invitedPending.map((i) => (
                   <Row
                     key={i.id}
                     title={i.invitee.displayName}
-                    subtitle={i.viaCode ? 'Asked to join · waiting for the host' : 'Waiting for the host’s OK'}
+                    subtitle={`Invited by ${i.invitedBy?.displayName ?? 'someone'} · hasn’t answered`}
                     leading={<Avatar name={i.invitee.displayName} />}
-                    onPress={i.invitedBy?.userId === user?.id ? () => openInvited(i) : undefined}
+                    onPress={i.invitedBy?.userId === user?.id || can.canReview ? () => openInvited(i) : undefined}
                   />
-                ))
-              : null}
-          </Section>
-        ) : null}
-
-        {can.canInvite && myRole ? (
-          <InviteCard sessionId={sessionId} title={plan.title} myRole={myRole} code={code} peopleCount={participants.length} />
-        ) : null}
-
-        {can.canEnd || can.canCancel ? (
-          <Section>
-            {can.canEnd ? (
-              <Row
-                title="End the night for everyone"
-                icon="stop.circle"
-                destructive
-                onPress={() =>
-                  confirm('End the night for everyone?', 'Location sharing stops for everyone, and shared locations are deleted.', 'End night', () =>
-                    void run('end', () => api.sessions.end(sessionId)),
-                  )
-                }
-              />
+                ))}
+                {!can.canReview
+                  ? waitingForHost.map((i) => (
+                      <Row
+                        key={i.id}
+                        title={i.invitee.displayName}
+                        subtitle={i.viaCode ? 'Asked to join · waiting for the host' : 'Waiting for the host’s OK'}
+                        leading={<Avatar name={i.invitee.displayName} />}
+                        onPress={i.invitedBy?.userId === user?.id ? () => openInvited(i) : undefined}
+                      />
+                    ))
+                  : null}
+              </Section>
             ) : null}
-            {can.canCancel ? (
-              <Row
-                title="Cancel plan"
-                icon="xmark.circle"
-                destructive
-                onPress={() =>
-                  confirm('Cancel this plan?', 'It’ll be canceled for everyone, and open invites stop working.', 'Cancel plan', () =>
-                    void run('cancel', () => api.sessions.cancel(sessionId), () => router.back()),
-                  )
-                }
-              />
+
+            {can.canInvite && myRole ? (
+              <InviteCard sessionId={sessionId} title={plan.title} myRole={myRole} code={code} peopleCount={participants.length} />
             ) : null}
-          </Section>
-        ) : null}
-      </Screen>
+
+            {can.canEnd || can.canCancel ? (
+              <Section>
+                {can.canEnd ? (
+                  <Row
+                    title="End the night for everyone"
+                    icon="stop.circle"
+                    destructive
+                    onPress={() =>
+                      confirm('End the night for everyone?', 'Location sharing stops for everyone, and shared locations are deleted.', 'End night', () =>
+                        void run('end', () => api.sessions.end(sessionId)),
+                      )
+                    }
+                  />
+                ) : null}
+                {can.canCancel ? (
+                  <Row
+                    title="Cancel plan"
+                    icon="xmark.circle"
+                    destructive
+                    onPress={() =>
+                      confirm('Cancel this plan?', 'It’ll be canceled for everyone, and open invites stop working.', 'Cancel plan', () =>
+                        void run('cancel', () => api.sessions.cancel(sessionId), () => router.back()),
+                      )
+                    }
+                  />
+                ) : null}
+              </Section>
+            ) : null}
+          </BottomSheetScrollView>
+        </BottomSheet>
+      </View>
     </>
   );
 }
 
 const styles = StyleSheet.create({
+  root: { flex: 1 },
+  sheet: { paddingHorizontal: Spacing.three, paddingTop: Spacing.two, gap: Spacing.four },
+  actions: { gap: Spacing.two },
   flex: { flex: 1, gap: Spacing.one },
   status: { flexDirection: 'row', gap: Spacing.three, padding: Spacing.four, borderRadius: Radius.lg, alignItems: 'flex-start' },
 });
