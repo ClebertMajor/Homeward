@@ -22,12 +22,20 @@ export type GroupMember = {
 
 export type GroupSummary = Group & { myRole: GroupRole; memberCount: number };
 
-export type AuthUser = { id: string; email: string | null };
+export type AuthUser = {
+  id: string;
+  email: string | null;
+  /** Whether they've set a password (new accounts start with a code, then add one). */
+  hasPassword: boolean;
+};
 
 export interface AuthApi {
   /** Emails a one-time sign-in code. Creates the account on first use. */
   sendCode(email: string): Promise<void>;
   verifyCode(email: string, code: string): Promise<void>;
+  signInWithPassword(email: string, password: string): Promise<void>;
+  /** Sets or changes the signed-in user's password. */
+  setPassword(password: string): Promise<void>;
   signOut(): Promise<void>;
   getUser(): Promise<AuthUser | null>;
   /** Returns an unsubscribe function. */

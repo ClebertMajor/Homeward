@@ -46,6 +46,7 @@ Goal: resolve open decisions and start everything with external wait times.
 - [x] **[server]** Leave group (instant, ownership hand-off), delete account + all user data
 - [x] **[ios]** Onboarding, create/join group via invite code, member list, roles, leave group, delete account
 - [x] **[ios]** Accessibility baseline: Dynamic Type, VoiceOver labels, large tap targets
+- [x] **[ios]** Email + password sign-in (code stays as fallback / forgot password) — added 2026-11-13
 - [ ] **Later:** Sign in with Apple; tappable invite links (need a dev build); transactional email provider on own domain (Gmail SMTP is dev-only)
 
 **Exit criteria:** two test accounts can form a group, one can leave, one can delete their account; RLS tests pass. **Met** (verified on a physical iPhone via Expo Go).

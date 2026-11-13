@@ -47,8 +47,13 @@ async function requireUserId(): Promise<string> {
   return id;
 }
 
-function toAuthUser(user: { id: string; email?: string } | null | undefined): AuthUser | null {
-  return user ? { id: user.id, email: user.email ?? null } : null;
+type SupabaseUser = { id: string; email?: string; user_metadata?: Record<string, unknown> };
+
+function toAuthUser(user: SupabaseUser | null | undefined): AuthUser | null {
+  if (!user) return null;
+  // UI hint only (users can write their own metadata); the password itself lives in Supabase Auth.
+  const hasPassword = user.user_metadata?.has_password === true;
+  return { id: user.id, email: user.email ?? null, hasPassword };
 }
 
 export const supabaseApi: Api = {
@@ -69,6 +74,12 @@ export const supabaseApi: Api = {
           type: 'email',
         }),
       );
+    },
+    async signInWithPassword(email, password) {
+      check(await supabase.auth.signInWithPassword({ email: email.trim(), password }));
+    },
+    async setPassword(password) {
+      check(await supabase.auth.updateUser({ password, data: { has_password: true } }));
     },
     async signOut() {
       check(await supabase.auth.signOut());

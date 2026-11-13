@@ -42,6 +42,9 @@ function RootNavigator() {
       <Stack.Protected guard={status === 'profileError'}>
         <Stack.Screen name="retry" />
       </Stack.Protected>
+      <Stack.Protected guard={status === 'needsPassword'}>
+        <Stack.Screen name="set-password" />
+      </Stack.Protected>
       <Stack.Protected guard={status === 'ready'}>
         <Stack.Screen name="index" options={{ headerShown: true, title: 'Your groups', headerLargeTitle: true }} />
         <Stack.Screen name="groups/[id]" options={{ headerShown: true, title: '' }} />
@@ -54,6 +57,7 @@ function RootNavigator() {
           options={{ headerShown: true, title: 'Join a group', presentation: 'modal' }}
         />
         <Stack.Screen name="settings" options={{ headerShown: true, title: 'Settings' }} />
+        <Stack.Screen name="change-password" options={{ headerShown: true, title: 'Change password' }} />
         <Stack.Screen name="sessions/[id]" options={{ headerShown: true, title: '' }} />
         <Stack.Screen
           name="plans/new"

@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
@@ -107,6 +108,7 @@ export default function SettingsScreen() {
 
       <Section title="Account">
         <Row title="Signed in as" subtitle={user?.email ?? undefined} />
+        <Row title="Change password" icon="key" onPress={() => router.push('/change-password')} />
         <Row
           title="Sign out"
           icon="rectangle.portrait.and.arrow.right"
