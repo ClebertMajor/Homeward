@@ -1,7 +1,7 @@
 # MILESTONES.md
 
 Milestone plan for the MVP described in `CLAUDE.md`. Each milestone ends in something testable.
-Order is driven by dependencies: SOS is the most important feature, but it needs groups, sessions,
+Order is driven by dependencies: SOS is the most important feature, but it needs nights out (with invites), sessions,
 location, push, and confirmed contacts to exist first.
 
 Legend: **[server]** backend/edge function, **[ios]** app, **[web]** tracking page, **[device]** must be verified on a physical iPhone.
@@ -49,7 +49,23 @@ Goal: resolve open decisions and start everything with external wait times.
 - [x] **[ios]** Email + password sign-in (code stays as fallback / forgot password) — added 2026-11-13
 - [ ] **Later:** Sign in with Apple; tappable invite links (need a dev build); transactional email provider on own domain (Gmail SMTP is dev-only)
 
+> Crews were replaced by night-out invites and friends on 2026-11-13 (see M1.5 and `docs/decisions.md`).
+
 **Exit criteria:** two test accounts can form a group, one can leave, one can delete their account; RLS tests pass. **Met** (verified on a physical iPhone via Expo Go).
+
+---
+
+## M1.5 — Nights out instead of crews (redesign, 2026-11-13)
+
+- [x] **[server]** Remove crews; night-out host + co-hosts; one live night per person; 10-person cap
+- [x] **[server]** Personal invite codes (host/co-host code joins directly; member code needs host approval; removed people need approval to return)
+- [x] **[server]** In-app invites to friends (members' invites need host approval, then the friend accepts)
+- [x] **[server]** Friends: request people you've been out with; mutual accept; quiet declines
+- [x] **[server]** RLS + tests: removed/declined people lose access, invitees see nothing until approved
+- [ ] **[ios]** Home = your nights + invites + requests; create night; invite (code + friends); approve requests; friends list
+- [ ] Hosted DB push together with the app PR (the current app still calls crew functions)
+
+**Exit criteria:** host creates a night, a friend joins by code, a member's invite is approved by the host, two people become friends; RLS tests pass.
 
 ---
 
@@ -73,7 +89,7 @@ Goal: resolve open decisions and start everything with external wait times.
 - [x] **[ios]** Permission flow: "While Using" first, with a plain-language explanation before the system prompt
 - [ ] **[ios]** "Always" permission at session start + background updates (needs a dev build; Expo Go can't run background location)
 - [x] **[ios]** Opt-in per session, pause (visible to group), one-tap "stop sharing with everyone" (home banner + Settings; sign-out also stops)
-- [x] **[ios]** "Who can see you" always visible; MapKit view of group members (react-native-maps, Apple Maps)
+- [x] **[ios]** "Who can see you" always visible; MapKit view of the night's people (react-native-maps, Apple Maps)
 - [x] **[ios]** Adaptive updates: every 30s while sharing, none outside a session; 60s and lower accuracy in Low Power Mode (foreground only for now)
 - [x] Logging audit: no precise location in logs/analytics (no console logging in the app; Sentry scrubbing still to do in M0)
 
@@ -88,11 +104,11 @@ Goal: resolve open decisions and start everything with external wait times.
 - [ ] **[server]** Device token registration and cleanup
 - [ ] **[server]** Check-in scheduler running server-side (e.g., pg_cron → edge function) — never phone-driven
 - [ ] **[server]** Defaults: 45–60 min interval, 5 min grace, one snooze per session
-- [ ] **[server]** Escalation ladder: reminder push → louder reminder → group notified with last known location
+- [ ] **[server]** Escalation ladder: reminder push → louder reminder → night out notified with last known location
 - [ ] **[server]** Unit tests for escalation timing; idempotency (retries don't double-notify)
 - [ ] **[ios]** Check-in from notification action (no app open needed), snooze, check-in settings
 
-**Exit criteria:** a missed check-in escalates to the group with the app killed on the user's phone.
+**Exit criteria:** a missed check-in escalates to the night out with the app killed on the user's phone.
 **[device]** push delivery with DND, Focus modes, app killed, no signal then reconnect.
 
 ---
@@ -115,7 +131,7 @@ Goal: resolve open decisions and start everything with external wait times.
 - [ ] **[ios]** Hold 2s to arm → 5s cancel window → send. Cancelled SOS sends nothing (tested)
 - [ ] **[ios]** SOS screen with one-tap 911 and campus security number; copy never implies guaranteed protection
 - [ ] **[server]** SOS edge function: idempotent (client-generated SOS ID), payload = who, live location, time, battery
-- [ ] **[server]** Fan-out: group push first → SMS fallback if not acknowledged within N seconds
+- [ ] **[server]** Fan-out: push to the night out first → SMS fallback if not acknowledged within N seconds
 - [ ] **[server]** Confirmed emergency contacts get SMS with tracking link
 - [ ] **[server]** Recipient responses: "On my way", "Calling them", "Called 911" (push actions + SMS replies)
 - [ ] **[server]** Resolve / false alarm → follow-up to everyone, including the emergency contact
@@ -123,7 +139,7 @@ Goal: resolve open decisions and start everything with external wait times.
 - [ ] Tests: fan-out, SMS fallback, cancel window, duplicate requests, resolve flow
 - [ ] Monitoring: Sentry alerts + uptime check on the SOS pipeline
 
-**Exit criteria:** end-to-end SOS reaches group and contact with fallback; every PR touching SOS has tests + verification note.
+**Exit criteria:** end-to-end SOS reaches the night out and contact with fallback; every PR touching SOS has tests + verification note.
 **[device]** SOS with weak signal, low battery, Low Power Mode, DND.
 
 ---

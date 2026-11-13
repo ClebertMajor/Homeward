@@ -2,6 +2,21 @@
 
 Newest first. One entry per decision: what, why, date.
 
+## 2026-11-13 — Nights out replace crews
+Standing crews felt redundant. Now you create a night out and invite people to it:
+- The creator is **host**; the host can make **co-hosts**. Hosts/co-hosts end or cancel the
+  night, remove people, and approve invites. If the host leaves, the longest-standing co-host
+  (then member) takes over. Up to 10 people; one live night per person.
+- Everyone in a night has a **personal invite code**. A host's or co-host's code joins
+  directly; a member's code creates a join request the host must approve. People who were
+  removed always need approval to come back.
+- **Friends:** you can send a request to someone you've been in a night with; they accept.
+  Friends can be invited in the app. Invites from members wait for host approval, then the
+  friend accepts. A declined friend request looks pending to the sender and never re-notifies.
+- Location visibility is unchanged in spirit: only people in the same live night see shared
+  locations. Removed people and people who were only invited see none.
+- Old crew data (test only) was deleted in the migration.
+
 ## 2026-11-13 — Password sign-in, with the emailed code as fallback
 Email + password is the default sign-in. New accounts are still created with the emailed
 6-digit code (works in Expo Go; no confirmation links), then choose a password before using
