@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { KeyboardAvoidingView, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import { MaxContentWidth, Spacing } from '@/constants/theme';
@@ -13,11 +13,14 @@ type Props = {
   centered?: boolean;
   /** Screens under a navigation header shouldn't pad the top again. */
   hasHeader?: boolean;
+  /** Enables pull-to-refresh. */
+  onRefresh?: () => Promise<unknown>;
 };
 
 /** Standard screen: themed background, safe areas, keyboard avoidance, scrolling. */
-export function Screen({ children, footer, centered, hasHeader }: Props) {
+export function Screen({ children, footer, centered, hasHeader, onRefresh }: Props) {
   const theme = useTheme();
+  const [refreshing, setRefreshing] = useState(false);
   const edges: Edge[] = hasHeader ? ['bottom', 'left', 'right'] : ['top', 'bottom', 'left', 'right'];
 
   return (
@@ -27,7 +30,19 @@ export function Screen({ children, footer, centered, hasHeader }: Props) {
           style={styles.flex}
           contentContainerStyle={[styles.content, centered && styles.centered]}
           contentInsetAdjustmentBehavior="automatic"
-          keyboardShouldPersistTaps="handled">
+          keyboardShouldPersistTaps="handled"
+          refreshControl={
+            onRefresh ? (
+              <RefreshControl
+                refreshing={refreshing}
+                tintColor={theme.textSecondary}
+                onRefresh={() => {
+                  setRefreshing(true);
+                  void onRefresh().finally(() => setRefreshing(false));
+                }}
+              />
+            ) : undefined
+          }>
           <View style={styles.inner}>{children}</View>
         </ScrollView>
         {footer ? <View style={[styles.footer, styles.inner]}>{footer}</View> : null}

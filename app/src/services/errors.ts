@@ -14,6 +14,11 @@ const MESSAGES: Record<string, string> = {
   invalid_role_change: 'That role change isn’t allowed.',
   not_a_member: 'That person isn’t in this group anymore.',
   profile_not_found: 'We couldn’t find your profile.',
+  invalid_plan_time: 'Check the times. A night out can run up to 18 hours, starting within the next 2 weeks.',
+  session_already_active: 'Your group already has a night going. End it before starting another.',
+  session_not_active: 'This night out isn’t going right now.',
+  session_not_startable: 'This plan can’t be started anymore.',
+  session_not_cancelable: 'This night already started, so it can’t be canceled. An owner or admin can end it.',
 };
 
 export class ApiError extends Error {

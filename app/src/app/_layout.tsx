@@ -53,6 +53,11 @@ function RootNavigator() {
           options={{ headerShown: true, title: 'Join a group', presentation: 'modal' }}
         />
         <Stack.Screen name="settings" options={{ headerShown: true, title: 'Settings' }} />
+        <Stack.Screen name="sessions/[id]" options={{ headerShown: true, title: '' }} />
+        <Stack.Screen
+          name="plans/new"
+          options={{ headerShown: true, title: 'Plan a night', presentation: 'modal' }}
+        />
       </Stack.Protected>
     </Stack>
   );

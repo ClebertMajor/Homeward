@@ -17,7 +17,11 @@ import { api } from '@/services';
 export default function GroupsScreen() {
   const theme = useTheme();
   const { profile } = useAuth();
-  const load = useCallback(() => api.groups.listMine(), []);
+  const load = useCallback(async () => {
+    const list = await api.groups.listMine();
+    const active = await api.sessions.activeGroupIds(list.map((g) => g.id));
+    return list.map((g) => ({ ...g, outNow: active.has(g.id) }));
+  }, []);
   const { data: groups, error, loading, reload } = useFocusLoad(load);
 
   const actions = (
@@ -43,7 +47,7 @@ export default function GroupsScreen() {
           ),
         }}
       />
-      <Screen hasHeader footer={groups && groups.length > 0 ? actions : undefined}>
+      <Screen hasHeader onRefresh={reload} footer={groups && groups.length > 0 ? actions : undefined}>
         {profile ? (
           <ThemedText themeColor="textSecondary">Hey {profile.display_name}.</ThemedText>
         ) : null}
@@ -80,7 +84,7 @@ export default function GroupsScreen() {
                 key={g.id}
                 title={g.name}
                 subtitle={memberCountLabel(g.memberCount)}
-                detail={g.myRole === 'member' ? undefined : roleLabel(g.myRole)}
+                detail={g.outNow ? 'Out now' : g.myRole === 'member' ? undefined : roleLabel(g.myRole)}
                 leading={<Avatar name={g.name} />}
                 onPress={() => router.push({ pathname: '/groups/[id]', params: { id: g.id } })}
                 accessibilityHint="Opens the group"
