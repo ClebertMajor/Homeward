@@ -2,6 +2,15 @@
 
 Newest first. One entry per decision: what, why, date.
 
+## 2026-11-13 — Who can see a shared location
+A location point is readable only by people who have **joined** the active session (not every
+group member), and only while the sharer's state is `sharing`. Group members who stayed home
+see who's out and who paused, but not where anyone is. Only the latest point per person is
+stored; it is deleted on pause, off, leaving the session or group, account deletion, and when
+the session ends. Points older than the stored one are ignored; points over 15 minutes old or
+from the future are rejected. Check-in escalation (M4) will send last known location to the
+group from the server, which doesn't depend on this read rule.
+
 ## 2026-11-11 — Defer the Apple Developer account; develop with Expo Go
 The $99/yr Apple Developer Program is postponed to save cost. Day-to-day testing runs on a
 physical iPhone through Expo Go (free). Expo Go can't do background location, custom native

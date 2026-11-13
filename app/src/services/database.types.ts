@@ -113,16 +113,36 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"session_participants": {
+                },"session_locations": {
                   Row: {
-                    "joined_at": string,"left_at": string | null,"session_id": string,"user_id": string
+                    "accuracy_m": number | null,"latitude": number,"longitude": number,"recorded_at": string,"session_id": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "joined_at"?: string,"left_at"?: string | null,"session_id": string,"user_id": string
+                    "accuracy_m"?: number | null,"latitude": number,"longitude": number,"recorded_at": string,"session_id": string,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "joined_at"?: string,"left_at"?: string | null,"session_id"?: string,"user_id"?: string
+                    "accuracy_m"?: number | null,"latitude"?: number,"longitude"?: number,"recorded_at"?: string,"session_id"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "session_locations_session_id_user_id_fkey"
+      columns: ["session_id","user_id"]
+isOneToOne: true
+      referencedRelation: "session_participants"
+      referencedColumns: ["session_id","user_id"]
+    }
+                  ]
+                },"session_participants": {
+                  Row: {
+                    "joined_at": string,"left_at": string | null,"location_sharing": string,"location_sharing_changed_at": string | null,"session_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "joined_at"?: string,"left_at"?: string | null,"location_sharing"?: string,"location_sharing_changed_at"?: string | null,"session_id": string,"user_id": string
+                  }
+                  Update: {
+                    "joined_at"?: string,"left_at"?: string | null,"location_sharing"?: string,"location_sharing_changed_at"?: string | null,"session_id"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -268,6 +288,9 @@ isOneToOne: true
 "revoke_invite":
 { Args: { "p_invite_id": string }; Returns: undefined
                            },
+"set_location_sharing":
+{ Args: { "p_session_id": string,"p_state": string }; Returns: string
+                           },
 "set_member_role":
 { Args: { "p_group_id": string,"p_role": string,"p_user_id": string }; Returns: undefined
                            },
@@ -291,6 +314,12 @@ isOneToOne: true
         isOneToOne: true
         isSetofReturn: false
       } },
+"stop_sharing_everywhere":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"update_my_location":
+{ Args: { "p_accuracy_m": number,"p_latitude": number,"p_longitude": number,"p_recorded_at": string,"p_session_id": string }; Returns: boolean
+                           },
 "update_profile":
 { Args: { "p_campus_id": string,"p_display_name": string }; Returns: {
               "age_confirmed_at": string,

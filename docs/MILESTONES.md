@@ -52,22 +52,23 @@ Goal: resolve open decisions and start everything with external wait times.
 
 ---
 
-## M2 — Plans and Sessions
+## M2 — Plans and Sessions ✅ (done 2026-11-13)
 
-- [ ] **[server]** `plans` (where, when, who) → starting a plan creates a `session`
-- [ ] **[server]** Session lifecycle state machine (scheduled → active → ended) with unit tests
-- [ ] **[server]** Session end hook that later milestones attach cleanup to (location deletion, timer cancellation)
-- [ ] **[server]** RLS tests ("user cannot read another group's plans")
-- [ ] **[ios]** Create plan, join session, see who's in, end session
+- [x] **[server]** `plans` (where, when, who) → starting a plan creates a `session`
+- [x] **[server]** Session lifecycle state machine (scheduled → active → ended) with unit tests
+- [x] **[server]** Session end hook that later milestones attach cleanup to (location deletion, timer cancellation)
+- [x] **[server]** RLS tests ("user cannot read another group's plans")
+- [x] **[ios]** Create plan, join session, see who's in, end session
 
-**Exit criteria:** a group can create a plan, start a session, and end it; lifecycle tests pass.
+**Exit criteria:** a group can create a plan, start a session, and end it; lifecycle tests pass. **Met** (verified on a physical iPhone via Expo Go).
 
 ---
 
 ## M3 — Location Sharing
 
-- [ ] **[server]** `session_locations` table; only opted-in members of the active session's group can read (RLS + tests)
-- [ ] **[server]** Delete all session location rows when the session ends; no history retained
+- [x] **[server]** `session_locations` table; only active participants of the session can read points from members who opted in (RLS + tests)
+- [x] **[server]** Delete all session location rows when the session ends; no history retained (also on pause, off, leave session/group, account deletion)
+- [x] **[server]** Sharing state per participant (off / sharing / paused, visible to the group) and one-call "stop sharing with everyone"
 - [ ] **[ios]** Permission flow: "While Using" first, "Always" only at session start with a plain-language explanation
 - [ ] **[ios]** Opt-in per session, pause (visible to group), one-tap "stop sharing with everyone"
 - [ ] **[ios]** "Who can see you" always visible; MapKit view of group members
