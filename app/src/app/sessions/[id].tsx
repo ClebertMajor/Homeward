@@ -12,6 +12,9 @@ import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useAuth } from '@/features/auth/auth-provider';
+import { CheckInCard } from '@/features/checkins/check-in-card';
+import { personCheckInLabel } from '@/features/checkins/format';
+import { syncReminder } from '@/features/checkins/reminders';
 import { useLocationSharing } from '@/features/location/location-sharing-provider';
 import { NightMap, type MapPerson } from '@/features/location/night-map';
 import { formatAge, REFRESH_INTERVAL_MS, sharingLabel, viewers } from '@/features/location/sharing';
@@ -44,6 +47,12 @@ export default function NightScreen() {
     const participants = await api.sessions.listParticipants(id);
     const me = participants.find((p) => p.userId === user?.id) ?? null;
     const open = session.status === 'scheduled' || session.status === 'active';
+    // Keep this phone's check-in reminders in step with the server's timer.
+    void syncReminder({
+      sessionId: id,
+      title: session.plan.title,
+      dueAt: me && session.status === 'active' ? me.checkIn.dueAt : null,
+    });
     const [locations, invites, code, friends, myInvites, campuses] = await Promise.all([
       // RLS returns only what you're allowed to see.
       me && session.status === 'active' ? api.location.listShared(id) : Promise.resolve([]),
@@ -365,6 +374,49 @@ export default function NightScreen() {
           accessible={false}>
           <BottomSheetScrollView
             contentContainerStyle={[styles.sheet, { paddingBottom: insets.bottom + Spacing.five }]}>
+            {session.status === 'active'
+              ? participants
+                  .filter((p) => p.userId !== user?.id && p.checkIn.stage >= 3)
+                  .map((p) => {
+                    const point = pointsByUser.get(p.userId);
+                    return (
+                      <View
+                        key={`missed-${p.userId}`}
+                        style={[styles.missed, { backgroundColor: theme.surface, borderColor: theme.danger }]}>
+                        <View
+                          style={styles.missedHeader}
+                          accessible
+                          accessibilityLabel={`${p.displayName} missed a check-in. ${
+                            point ? `Last shared location ${formatAge(point.recordedAt)}.` : 'They’re not sharing their location.'
+                          }`}>
+                          <Icon name="exclamationmark.triangle.fill" size={28} color="dangerText" />
+                          <View style={styles.flex}>
+                            <ThemedText type="heading" themeColor="dangerText">
+                              {p.displayName} missed a check-in
+                            </ThemedText>
+                            <ThemedText themeColor="textSecondary">
+                              {point
+                                ? `Last shared location ${formatAge(point.recordedAt)}.`
+                                : 'They’re not sharing their location. Try calling or texting them.'}
+                            </ThemedText>
+                          </View>
+                        </View>
+                        {point ? (
+                          <Button
+                            label={`Show ${p.displayName} on the map`}
+                            icon="location.fill"
+                            variant="secondary"
+                            onPress={() => {
+                              setFocus({ userId: p.userId, at: Date.now() });
+                              sheetRef.current?.snapToIndex(0);
+                            }}
+                          />
+                        ) : null}
+                      </View>
+                    );
+                  })
+              : null}
+
             <PeopleStrip
               people={participants}
               myUserId={user?.id ?? null}
@@ -414,6 +466,17 @@ export default function NightScreen() {
               </View>
             ) : null}
 
+            {session.status === 'active' ? (
+              <CheckInCard
+                sessionId={sessionId}
+                title={plan.title}
+                state={me.checkIn}
+                canSetInterval={can.canReview}
+                intervalMinutes={session.check_in_interval_minutes}
+                onChanged={() => void reload()}
+              />
+            ) : null}
+
             {session.status === 'active' && user ? (
               <YourLocationCard
                 sessionId={sessionId}
@@ -459,7 +522,11 @@ export default function NightScreen() {
                   <Row
                     key={p.userId}
                     title={p.userId === user?.id ? `${p.displayName} (you)` : p.displayName}
-                    subtitle={sharingText}
+                    subtitle={
+                      session.status === 'active'
+                        ? [personCheckInLabel(p.checkIn), sharingText].filter(Boolean).join(' · ')
+                        : undefined
+                    }
                     detail={p.role === 'member' ? undefined : roleLabel(p.role)}
                     leading={<Avatar name={p.displayName} />}
                     onPress={p.userId === user?.id ? undefined : () => openPerson(p)}
@@ -538,5 +605,7 @@ const styles = StyleSheet.create({
   sheet: { paddingHorizontal: Spacing.three, paddingTop: Spacing.two, gap: Spacing.four },
   actions: { gap: Spacing.two },
   flex: { flex: 1, gap: Spacing.one },
+  missed: { gap: Spacing.three, padding: Spacing.four, borderRadius: Radius.lg, borderWidth: 2 },
+  missedHeader: { flexDirection: 'row', gap: Spacing.three, alignItems: 'flex-start' },
   status: { flexDirection: 'row', gap: Spacing.three, padding: Spacing.four, borderRadius: Radius.lg, alignItems: 'flex-start' },
 });

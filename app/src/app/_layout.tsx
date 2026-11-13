@@ -1,4 +1,5 @@
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider, type Theme as NavTheme } from 'expo-router';
+import * as Notifications from 'expo-notifications';
+import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, type Theme as NavTheme } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo } from 'react';
@@ -7,10 +8,12 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { Colors } from '@/constants/theme';
 import { AuthProvider, useAuth } from '@/features/auth/auth-provider';
+import { configureReminderDisplay, sessionIdFrom } from '@/features/checkins/reminders';
 import { LocationSharingProvider } from '@/features/location/location-sharing-provider';
 import { useTheme } from '@/hooks/use-theme';
 
 void SplashScreen.preventAutoHideAsync();
+configureReminderDisplay();
 
 function RootNavigator() {
   const { status } = useAuth();
@@ -18,6 +21,23 @@ function RootNavigator() {
 
   useEffect(() => {
     if (status !== 'loading') void SplashScreen.hideAsync();
+  }, [status]);
+
+  // Tapping a check-in reminder opens its night.
+  useEffect(() => {
+    if (status !== 'ready') return;
+    const open = (response: Notifications.NotificationResponse | null) => {
+      const sessionId = response ? sessionIdFrom(response) : null;
+      if (sessionId) router.push({ pathname: '/sessions/[id]', params: { id: sessionId } });
+    };
+    let sub: { remove: () => void } | null = null;
+    try {
+      void Notifications.getLastNotificationResponseAsync().then(open, () => undefined);
+      sub = Notifications.addNotificationResponseReceivedListener(open);
+    } catch {
+      // Not available in the web preview.
+    }
+    return () => sub?.remove();
   }, [status]);
 
   // Each screen is reachable only in the matching auth state; Expo Router

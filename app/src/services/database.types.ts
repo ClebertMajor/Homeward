@@ -33,6 +33,26 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"notifications": {
+                  Row: {
+                    "created_at": string,"delivered_at": string | null,"due_at": string,"id": string,"kind": string,"recipient_id": string,"session_id": string,"subject_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"delivered_at"?: string | null,"due_at": string,"id"?: string,"kind": string,"recipient_id": string,"session_id": string,"subject_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"delivered_at"?: string | null,"due_at"?: string,"id"?: string,"kind"?: string,"recipient_id"?: string,"session_id"?: string,"subject_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notifications_session_id_fkey"
+      columns: ["session_id"]
+isOneToOne: false
+      referencedRelation: "sessions"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"plans": {
                   Row: {
                     "created_at": string,"created_by": string | null,"expected_end_at": string,"id": string,"place_name": string | null,"starts_at": string,"title": string
@@ -129,14 +149,14 @@ isOneToOne: true
                   ]
                 },"session_participants": {
                   Row: {
-                    "joined_at": string,"left_at": string | null,"left_reason": string | null,"location_sharing": string,"location_sharing_changed_at": string | null,"role": string,"session_id": string,"user_id": string
+                    "check_in_due_at": string | null,"check_in_snooze_used": boolean,"check_in_stage": number,"check_ins_enabled": boolean,"joined_at": string,"last_checked_in_at": string | null,"left_at": string | null,"left_reason": string | null,"location_sharing": string,"location_sharing_changed_at": string | null,"role": string,"session_id": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "joined_at"?: string,"left_at"?: string | null,"left_reason"?: string | null,"location_sharing"?: string,"location_sharing_changed_at"?: string | null,"role"?: string,"session_id": string,"user_id": string
+                    "check_in_due_at"?: string | null,"check_in_snooze_used"?: boolean,"check_in_stage"?: number,"check_ins_enabled"?: boolean,"joined_at"?: string,"last_checked_in_at"?: string | null,"left_at"?: string | null,"left_reason"?: string | null,"location_sharing"?: string,"location_sharing_changed_at"?: string | null,"role"?: string,"session_id": string,"user_id": string
                   }
                   Update: {
-                    "joined_at"?: string,"left_at"?: string | null,"left_reason"?: string | null,"location_sharing"?: string,"location_sharing_changed_at"?: string | null,"role"?: string,"session_id"?: string,"user_id"?: string
+                    "check_in_due_at"?: string | null,"check_in_snooze_used"?: boolean,"check_in_stage"?: number,"check_ins_enabled"?: boolean,"joined_at"?: string,"last_checked_in_at"?: string | null,"left_at"?: string | null,"left_reason"?: string | null,"location_sharing"?: string,"location_sharing_changed_at"?: string | null,"role"?: string,"session_id"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -149,14 +169,14 @@ isOneToOne: false
                   ]
                 },"sessions": {
                   Row: {
-                    "auto_end_at": string | null,"created_at": string,"end_reason": string | null,"ended_at": string | null,"ended_by": string | null,"id": string,"plan_id": string,"started_at": string | null,"started_by": string | null,"status": string
+                    "auto_end_at": string | null,"check_in_interval_minutes": number,"created_at": string,"end_reason": string | null,"ended_at": string | null,"ended_by": string | null,"id": string,"plan_id": string,"started_at": string | null,"started_by": string | null,"status": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "auto_end_at"?: string | null,"created_at"?: string,"end_reason"?: string | null,"ended_at"?: string | null,"ended_by"?: string | null,"id"?: string,"plan_id": string,"started_at"?: string | null,"started_by"?: string | null,"status"?: string
+                    "auto_end_at"?: string | null,"check_in_interval_minutes"?: number,"created_at"?: string,"end_reason"?: string | null,"ended_at"?: string | null,"ended_by"?: string | null,"id"?: string,"plan_id": string,"started_at"?: string | null,"started_by"?: string | null,"status"?: string
                   }
                   Update: {
-                    "auto_end_at"?: string | null,"created_at"?: string,"end_reason"?: string | null,"ended_at"?: string | null,"ended_by"?: string | null,"id"?: string,"plan_id"?: string,"started_at"?: string | null,"started_by"?: string | null,"status"?: string
+                    "auto_end_at"?: string | null,"check_in_interval_minutes"?: number,"created_at"?: string,"end_reason"?: string | null,"ended_at"?: string | null,"ended_by"?: string | null,"id"?: string,"plan_id"?: string,"started_at"?: string | null,"started_by"?: string | null,"status"?: string
                   }
                   Relationships: [
                     {
@@ -179,6 +199,9 @@ isOneToOne: true
 "cancel_plan":
 { Args: { "p_session_id": string }; Returns: undefined
                            },
+"check_in":
+{ Args: { "p_session_id": string }; Returns: string
+                           },
 "complete_signup":
 { Args: { "p_birth_date": string,"p_campus_id": string,"p_display_name": string }; Returns: {
               "age_confirmed_at": string,
@@ -196,6 +219,7 @@ isOneToOne: true
 "create_night":
 { Args: { "p_expected_end_at": string,"p_place_name": string,"p_starts_at": string,"p_title": string }; Returns: {
               "auto_end_at": string | null,
+"check_in_interval_minutes": number,
 "created_at": string,
 "end_reason": string | null,
 "ended_at": string | null,
@@ -248,15 +272,25 @@ isOneToOne: true
 "send_friend_request":
 { Args: { "p_user_id": string }; Returns: string
                            },
+"set_check_in_interval":
+{ Args: { "p_minutes": number,"p_session_id": string }; Returns: undefined
+                           },
+"set_check_ins_enabled":
+{ Args: { "p_enabled": boolean,"p_session_id": string }; Returns: undefined
+                           },
 "set_location_sharing":
 { Args: { "p_session_id": string,"p_state": string }; Returns: string
                            },
 "set_participant_role":
 { Args: { "p_role": string,"p_session_id": string,"p_user_id": string }; Returns: undefined
                            },
+"snooze_check_in":
+{ Args: { "p_session_id": string }; Returns: string
+                           },
 "start_session":
 { Args: { "p_session_id": string }; Returns: {
               "auto_end_at": string | null,
+"check_in_interval_minutes": number,
 "created_at": string,
 "end_reason": string | null,
 "ended_at": string | null,

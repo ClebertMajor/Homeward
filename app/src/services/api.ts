@@ -61,14 +61,34 @@ export type Session = Omit<Tables['sessions']['Row'], 'status' | 'end_reason'> &
 export type SessionWithPlan = Session & { plan: Plan };
 
 /** A night you're in, for the home screen. */
-export type NightSummary = SessionWithPlan & { myRole: NightRole; peopleCount: number };
+export type NightSummary = SessionWithPlan & {
+  myRole: NightRole;
+  peopleCount: number;
+  /** Your next check-in (null if off or not live). */
+  myCheckInDueAt: string | null;
+  /** Someone in the night missed a check-in and hasn't checked in since. */
+  someoneMissed: boolean;
+};
 
 export type LocationSharingState = 'off' | 'sharing' | 'paused';
+
+/** 0 = fine, 1 = reminded, 2 = reminded again, 3 = the night was told they missed it. */
+export type CheckInStage = 0 | 1 | 2 | 3;
+
+export type CheckInState = {
+  enabled: boolean;
+  /** Null when check-ins are off or the night isn't live. */
+  dueAt: string | null;
+  lastCheckedInAt: string | null;
+  snoozeUsed: boolean;
+  stage: CheckInStage;
+};
 
 export type SessionParticipant = Person & {
   role: NightRole;
   joinedAt: string;
   locationSharing: LocationSharingState;
+  checkIn: CheckInState;
 };
 
 export interface SessionsApi {
@@ -89,6 +109,20 @@ export interface SessionsApi {
   setRole(sessionId: string, userId: string, role: Exclude<NightRole, 'host'>): Promise<void>;
   /** Host removes anyone; co-hosts remove members. */
   remove(sessionId: string, userId: string): Promise<void>;
+}
+
+// ---------------------------------------------------------------------------
+// Check-ins (timers and escalation run on the server)
+// ---------------------------------------------------------------------------
+
+export interface CheckInsApi {
+  /** "I'm OK". Returns your next due time. */
+  checkIn(sessionId: string): Promise<Date>;
+  /** Once per night, +15 minutes. Returns your new due time. */
+  snooze(sessionId: string): Promise<Date>;
+  setEnabled(sessionId: string, enabled: boolean): Promise<void>;
+  /** Host/co-host: 45-60 minutes. */
+  setInterval(sessionId: string, minutes: number): Promise<void>;
 }
 
 // ---------------------------------------------------------------------------
@@ -195,6 +229,7 @@ export interface Api {
   auth: AuthApi;
   profiles: ProfileApi;
   sessions: SessionsApi;
+  checkIns: CheckInsApi;
   invites: InvitesApi;
   friends: FriendsApi;
   location: LocationApi;

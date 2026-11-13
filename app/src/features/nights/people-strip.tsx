@@ -45,9 +45,10 @@ export function PeopleStrip({ people, myUserId, lastSeen, live, onFocus }: Props
         const isMe = p.userId === myUserId;
         const seen = lastSeen.get(p.userId);
         const onMap = live && seen !== undefined;
-        const ring = !live ? theme.border : onMap ? (isMe ? theme.primary : theme.success) : theme.border;
+        const missed = live && p.checkIn.stage >= 3;
+        const ring = missed ? theme.danger : !live ? theme.border : onMap ? (isMe ? theme.primary : theme.success) : theme.border;
         const name = isMe ? 'You' : p.displayName.split(/\s+/)[0] ?? p.displayName;
-        const line = statusLine(p.locationSharing, seen, live);
+        const line = missed ? 'Missed check-in' : statusLine(p.locationSharing, seen, live);
         return (
           <Pressable
             key={p.userId}
