@@ -19,8 +19,7 @@ import { useLocationSharing } from '@/features/location/location-sharing-provide
 import { NightMap, type MapPerson } from '@/features/location/night-map';
 import { formatAge, REFRESH_INTERVAL_MS, sharingLabel, viewers } from '@/features/location/sharing';
 import { YourLocationCard } from '@/features/location/your-location-card';
-import { InviteCard } from '@/features/nights/invite-card';
-import { nightActions, personActions, roleLabel } from '@/features/nights/format';
+import { MAX_PEOPLE, nightActions, personActions, roleLabel } from '@/features/nights/format';
 import { PeopleStrip } from '@/features/nights/people-strip';
 import { endReasonLabel, formatTime, formatWhen } from '@/features/plans/format';
 import { useFocusLoad } from '@/hooks/use-focus-load';
@@ -53,11 +52,10 @@ export default function NightScreen() {
       title: session.plan.title,
       dueAt: me && session.status === 'active' ? me.checkIn.dueAt : null,
     });
-    const [locations, invites, code, friends, myInvites, campuses] = await Promise.all([
+    const [locations, invites, friends, myInvites, campuses] = await Promise.all([
       // RLS returns only what you're allowed to see.
       me && session.status === 'active' ? api.location.listShared(id) : Promise.resolve([]),
       me && open ? api.invites.listForNight(id) : Promise.resolve([]),
-      me && open ? api.invites.myCode(id) : Promise.resolve(null),
       me ? api.friends.overview() : Promise.resolve(null),
       me ? Promise.resolve([]) : api.invites.listMine(),
       me ? api.profiles.listCampuses() : Promise.resolve([]),
@@ -69,7 +67,7 @@ export default function NightScreen() {
     );
     const myInvite = myInvites.find((i) => i.sessionId === id) ?? null;
     const campus = campuses.find((c) => c.id === profile?.campus_id) ?? campuses[0] ?? null;
-    return { session, participants, me, locations, invites, code, linked, myInvite, campus };
+    return { session, participants, me, locations, invites, linked, myInvite, campus };
   }, [id, user?.id, profile?.campus_id, refreshSharing]);
   const { data, error, loading, reload } = useFocusLoad(load);
 
@@ -119,7 +117,7 @@ export default function NightScreen() {
     );
   }
 
-  const { session, participants, me, locations, invites, code, linked, myInvite, campus } = data;
+  const { session, participants, me, locations, invites, linked, myInvite, campus } = data;
   const sessionId = session.id;
   const { plan } = session;
   const myRole = me?.role ?? null;
@@ -309,11 +307,6 @@ export default function NightScreen() {
               </ThemedText>
             </View>
           </View>
-          <Section title="The plan">
-            {plan.place_name ? <Row title="Where" subtitle={plan.place_name} icon="mappin.and.ellipse" /> : null}
-            <Row title="Starts" subtitle={formatWhen(plan.starts_at)} icon="clock" />
-            <Row title="Home by about" subtitle={formatWhen(plan.expected_end_at)} icon="house" />
-          </Section>
           {participants.length > 0 ? (
             <Section title="Who’s going">
               {participants.map((p) => (
@@ -374,6 +367,48 @@ export default function NightScreen() {
           accessible={false}>
           <BottomSheetScrollView
             contentContainerStyle={[styles.sheet, { paddingBottom: insets.bottom + Spacing.five }]}>
+            <Section
+              title={participants.length === 1 ? '1 person in' : `${participants.length} people in`}
+              footer="Tap someone to add them as a friend or see options.">
+              {participants.map((p) => {
+                const point = pointsByUser.get(p.userId);
+                const sharingText =
+                  session.status !== 'active'
+                    ? undefined
+                    : p.locationSharing === 'sharing' && point
+                      ? `${sharingLabel('sharing')}, updated ${formatAge(point.recordedAt)}`
+                      : sharingLabel(p.locationSharing);
+                return (
+                  <Row
+                    key={p.userId}
+                    title={p.userId === user?.id ? `${p.displayName} (you)` : p.displayName}
+                    subtitle={
+                      session.status === 'active'
+                        ? [personCheckInLabel(p.checkIn), sharingText].filter(Boolean).join(' · ')
+                        : undefined
+                    }
+                    detail={p.role === 'member' ? undefined : roleLabel(p.role)}
+                    leading={<Avatar name={p.displayName} />}
+                    onPress={p.userId === user?.id ? undefined : () => openPerson(p)}
+                    accessibilityHint="Shows options for this person"
+                  />
+                );
+              })}
+            </Section>
+
+            {can.canInvite ? (
+              participants.length >= MAX_PEOPLE ? (
+                <ThemedText themeColor="textSecondary">This night is full ({MAX_PEOPLE} people).</ThemedText>
+              ) : (
+                <Button
+                  label="Invite people"
+                  icon="person.badge.plus"
+                  variant="secondary"
+                  onPress={() => router.push({ pathname: '/invite/[id]', params: { id: sessionId } })}
+                />
+              )
+            ) : null}
+
             {session.status === 'active'
               ? participants
                   .filter((p) => p.userId !== user?.id && p.checkIn.stage >= 3)
@@ -501,41 +536,6 @@ export default function NightScreen() {
               </Section>
             ) : null}
 
-            <Section title="The plan">
-              {plan.place_name ? <Row title="Where" subtitle={plan.place_name} icon="mappin.and.ellipse" /> : null}
-              <Row title="Starts" subtitle={formatWhen(plan.starts_at)} icon="clock" />
-              <Row title="Home by about" subtitle={formatWhen(plan.expected_end_at)} icon="house" />
-            </Section>
-
-            <Section
-              title={participants.length === 1 ? '1 person in' : `${participants.length} people in`}
-              footer="Tap someone to add them as a friend or see options.">
-              {participants.map((p) => {
-                const point = pointsByUser.get(p.userId);
-                const sharingText =
-                  session.status !== 'active'
-                    ? undefined
-                    : p.locationSharing === 'sharing' && point
-                      ? `${sharingLabel('sharing')}, updated ${formatAge(point.recordedAt)}`
-                      : sharingLabel(p.locationSharing);
-                return (
-                  <Row
-                    key={p.userId}
-                    title={p.userId === user?.id ? `${p.displayName} (you)` : p.displayName}
-                    subtitle={
-                      session.status === 'active'
-                        ? [personCheckInLabel(p.checkIn), sharingText].filter(Boolean).join(' · ')
-                        : undefined
-                    }
-                    detail={p.role === 'member' ? undefined : roleLabel(p.role)}
-                    leading={<Avatar name={p.displayName} />}
-                    onPress={p.userId === user?.id ? undefined : () => openPerson(p)}
-                    accessibilityHint="Shows options for this person"
-                  />
-                );
-              })}
-            </Section>
-
             {invitedPending.length > 0 || (!can.canReview && waitingForHost.length > 0) ? (
               <Section title="Invited">
                 {invitedPending.map((i) => (
@@ -559,10 +559,6 @@ export default function NightScreen() {
                     ))
                   : null}
               </Section>
-            ) : null}
-
-            {can.canInvite && myRole ? (
-              <InviteCard sessionId={sessionId} title={plan.title} myRole={myRole} code={code} peopleCount={participants.length} />
             ) : null}
 
             {can.canEnd || can.canCancel ? (
