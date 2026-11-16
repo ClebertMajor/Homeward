@@ -133,11 +133,12 @@ Goal: resolve open decisions and start everything with external wait times.
 
 - [ ] **[ios]** Hold 2s to arm → 5s cancel window → send. Cancelled SOS sends nothing (tested)
 - [ ] **[ios]** SOS screen with one-tap 911 and campus security number; copy never implies guaranteed protection
-- [ ] **[server]** SOS edge function: idempotent (client-generated SOS ID), payload = who, live location, time, battery
-- [ ] **[server]** Fan-out: push to the night out first → SMS fallback if not acknowledged within N seconds
+- [x] **[server]** SOS function: idempotent (client-generated SOS ID), payload = who, live location, time, battery (in Postgres, like push; 2026-11-17)
+- [x] **[server]** Fan-out: push to the night out right away
+- [ ] **[server]** SMS fallback if not acknowledged within N seconds (needs Twilio, M5)
 - [ ] **[server]** Confirmed emergency contacts get SMS with tracking link
-- [ ] **[server]** Recipient responses: "On my way", "Calling them", "Called 911" (push actions + SMS replies)
-- [ ] **[server]** Resolve / false alarm → follow-up to everyone, including the emergency contact
+- [x] **[server]** Recipient responses: "On my way", "Calling them", "Called 911" (in-app; push actions + SMS replies later)
+- [x] **[server]** Resolve / false alarm → follow-up to everyone in the night (emergency contact: M5)
 - [ ] **[ios]** Offline/poor signal behavior: queue and retry; SMS-from-server still primary
 - [ ] Tests: fan-out, SMS fallback, cancel window, duplicate requests, resolve flow
 - [ ] Monitoring: Sentry alerts + uptime check on the SOS pipeline

@@ -35,14 +35,14 @@ export type Database = {
                   ]
                 },"notifications": {
                   Row: {
-                    "created_at": string,"delivered_at": string | null,"due_at": string,"id": string,"kind": string,"push_attempts": number,"push_last_error": string | null,"push_request_id": number | null,"push_sent_at": string | null,"push_tokens": (string)[] | null,"recipient_id": string,"session_id": string,"subject_id": string
+                    "created_at": string,"delivered_at": string | null,"due_at": string,"id": string,"kind": string,"push_attempts": number,"push_last_error": string | null,"push_request_id": number | null,"push_sent_at": string | null,"push_tokens": (string)[] | null,"recipient_id": string,"session_id": string,"sos_id": string | null,"subject_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"delivered_at"?: string | null,"due_at": string,"id"?: string,"kind": string,"push_attempts"?: number,"push_last_error"?: string | null,"push_request_id"?: number | null,"push_sent_at"?: string | null,"push_tokens"?: (string)[] | null,"recipient_id": string,"session_id": string,"subject_id": string
+                    "created_at"?: string,"delivered_at"?: string | null,"due_at": string,"id"?: string,"kind": string,"push_attempts"?: number,"push_last_error"?: string | null,"push_request_id"?: number | null,"push_sent_at"?: string | null,"push_tokens"?: (string)[] | null,"recipient_id": string,"session_id": string,"sos_id"?: string | null,"subject_id": string
                   }
                   Update: {
-                    "created_at"?: string,"delivered_at"?: string | null,"due_at"?: string,"id"?: string,"kind"?: string,"push_attempts"?: number,"push_last_error"?: string | null,"push_request_id"?: number | null,"push_sent_at"?: string | null,"push_tokens"?: (string)[] | null,"recipient_id"?: string,"session_id"?: string,"subject_id"?: string
+                    "created_at"?: string,"delivered_at"?: string | null,"due_at"?: string,"id"?: string,"kind"?: string,"push_attempts"?: number,"push_last_error"?: string | null,"push_request_id"?: number | null,"push_sent_at"?: string | null,"push_tokens"?: (string)[] | null,"recipient_id"?: string,"session_id"?: string,"sos_id"?: string | null,"subject_id"?: string
                   }
                   Relationships: [
                     {
@@ -50,6 +50,12 @@ export type Database = {
       columns: ["session_id"]
 isOneToOne: false
       referencedRelation: "sessions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notifications_sos_id_fkey"
+      columns: ["sos_id"]
+isOneToOne: false
+      referencedRelation: "sos_alerts"
       referencedColumns: ["id"]
     }
                   ]
@@ -201,6 +207,46 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"sos_alerts": {
+                  Row: {
+                    "accuracy_m": number | null,"battery_level": number | null,"client_triggered_at": string | null,"created_at": string,"id": string,"latitude": number | null,"location_at": string | null,"longitude": number | null,"resolved_at": string | null,"resolved_by": string | null,"session_id": string,"status": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accuracy_m"?: number | null,"battery_level"?: number | null,"client_triggered_at"?: string | null,"created_at"?: string,"id": string,"latitude"?: number | null,"location_at"?: string | null,"longitude"?: number | null,"resolved_at"?: string | null,"resolved_by"?: string | null,"session_id": string,"status"?: string,"user_id": string
+                  }
+                  Update: {
+                    "accuracy_m"?: number | null,"battery_level"?: number | null,"client_triggered_at"?: string | null,"created_at"?: string,"id"?: string,"latitude"?: number | null,"location_at"?: string | null,"longitude"?: number | null,"resolved_at"?: string | null,"resolved_by"?: string | null,"session_id"?: string,"status"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sos_alerts_session_id_fkey"
+      columns: ["session_id"]
+isOneToOne: false
+      referencedRelation: "sessions"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"sos_responses": {
+                  Row: {
+                    "response": string,"sos_id": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "response": string,"sos_id": string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "response"?: string,"sos_id"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sos_responses_sos_id_fkey"
+      columns: ["sos_id"]
+isOneToOne: false
+      referencedRelation: "sos_alerts"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
@@ -277,17 +323,26 @@ isOneToOne: true
 "remove_participant":
 { Args: { "p_session_id": string,"p_user_id": string }; Returns: undefined
                            },
+"resolve_sos":
+{ Args: { "p_id": string,"p_outcome": string }; Returns: undefined
+                           },
 "respond_to_friend_request":
 { Args: { "p_accept": boolean,"p_user_id": string }; Returns: undefined
                            },
 "respond_to_invite":
 { Args: { "p_accept": boolean,"p_invite_id": string }; Returns: undefined
                            },
+"respond_to_sos":
+{ Args: { "p_id": string,"p_response": string }; Returns: undefined
+                           },
 "review_invite":
 { Args: { "p_approve": boolean,"p_invite_id": string }; Returns: undefined
                            },
 "send_friend_request":
 { Args: { "p_user_id": string }; Returns: string
+                           },
+"send_sos":
+{ Args: { "p_accuracy_m"?: number,"p_battery_level"?: number,"p_id": string,"p_latitude"?: number,"p_location_at"?: string,"p_longitude"?: number,"p_session_id": string,"p_triggered_at"?: string }; Returns: string
                            },
 "set_check_in_interval":
 { Args: { "p_minutes": number,"p_session_id": string }; Returns: undefined
@@ -346,7 +401,10 @@ isOneToOne: true
         to: "profiles"
         isOneToOne: true
         isSetofReturn: false
-      } }
+      } },
+"update_sos":
+{ Args: { "p_accuracy_m"?: number,"p_battery_level"?: number,"p_id": string,"p_latitude": number,"p_location_at"?: string,"p_longitude": number }; Returns: boolean
+                           }
           }
           Enums: {
             [_ in never]: never

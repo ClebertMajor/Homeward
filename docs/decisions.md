@@ -2,6 +2,23 @@
 
 Newest first. One entry per decision: what, why, date.
 
+## 2026-11-17 — SOS to the night out (M6 step 1)
+- **Server owns delivery.** `send_sos` takes an id made by the phone, so retries on bad signal
+  never create or send a second SOS; one open SOS per person per night. Pushes go out right
+  away (`private.push_now()` inside the call), with the every-minute job as the retry.
+- **Cancel window is on the phone.** Hold 2 s, then 5 s to cancel; nothing is sent to the
+  server before that, so a cancelled SOS provably sends nothing.
+- **Location:** pressing SOS shares your location with that night even if you weren't sharing
+  (that's what an SOS is for). It's stored on the SOS and deleted when it's resolved, closed,
+  or the night ends. Lock-screen text never includes it.
+- **Replies** ("On my way", "Calling them", "Called 911") are visible to the night and pushed to
+  everyone. **Resolve** ("I'm safe" / "False alarm") by the sender or a host/co-host sends a
+  follow-up to everyone.
+- **Leaving / night ending closes an open SOS** without a follow-up; the app asks you to resolve
+  it first.
+- **Not yet:** SMS fallback and emergency-contact texts (need Twilio, M5); tracking page (M7);
+  locked-phone triggers (need the paid Apple account, M8; demo uses an in-app button).
+
 ## 2026-11-16 — Test demo: push through Expo's push service, sent from Postgres
 For now the app is a **test demo** on Expo Go, without the paid Apple account. Features
 blocked by that account get an Expo Go workaround, with the real-build path written down.
