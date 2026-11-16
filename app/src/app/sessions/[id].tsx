@@ -164,6 +164,21 @@ export default function NightScreen() {
     }
   })();
 
+  /** What the old people list showed for someone: role, check-in, and sharing. */
+  function personStatus(p: SessionParticipant): string {
+    const point = pointsByUser.get(p.userId);
+    const parts = [p.role === 'member' ? null : roleLabel(p.role)];
+    if (session.status === 'active') {
+      parts.push(personCheckInLabel(p.checkIn));
+      parts.push(
+        p.locationSharing === 'sharing' && point
+          ? `${sharingLabel('sharing')}, updated ${formatAge(point.recordedAt)}`
+          : sharingLabel(p.locationSharing),
+      );
+    }
+    return parts.filter(Boolean).join(' · ');
+  }
+
   function openPerson(p: SessionParticipant) {
     const isMe = p.userId === user?.id;
     const powers = personActions(myRole, p.role, isMe);
@@ -200,7 +215,16 @@ export default function NightScreen() {
           ),
       });
     }
-    if (choices.length > 0) choose(p.displayName, choices);
+    if (session.status === 'active' && pointsByUser.has(p.userId)) {
+      choices.unshift({
+        label: 'Show on the map',
+        onPress: () => {
+          setFocus({ userId: p.userId, at: Date.now() });
+          sheetRef.current?.snapToIndex(0);
+        },
+      });
+    }
+    choose(p.displayName, choices, personStatus(p));
   }
 
   function openRequest(i: NightInvite) {
@@ -367,34 +391,28 @@ export default function NightScreen() {
           accessible={false}>
           <BottomSheetScrollView
             contentContainerStyle={[styles.sheet, { paddingBottom: insets.bottom + Spacing.five }]}>
-            <Section
-              title={participants.length === 1 ? '1 person in' : `${participants.length} people in`}
-              footer="Tap someone to add them as a friend or see options.">
-              {participants.map((p) => {
-                const point = pointsByUser.get(p.userId);
-                const sharingText =
-                  session.status !== 'active'
-                    ? undefined
-                    : p.locationSharing === 'sharing' && point
-                      ? `${sharingLabel('sharing')}, updated ${formatAge(point.recordedAt)}`
-                      : sharingLabel(p.locationSharing);
-                return (
-                  <Row
-                    key={p.userId}
-                    title={p.userId === user?.id ? `${p.displayName} (you)` : p.displayName}
-                    subtitle={
-                      session.status === 'active'
-                        ? [personCheckInLabel(p.checkIn), sharingText].filter(Boolean).join(' · ')
-                        : undefined
-                    }
-                    detail={p.role === 'member' ? undefined : roleLabel(p.role)}
-                    leading={<Avatar name={p.displayName} />}
-                    onPress={p.userId === user?.id ? undefined : () => openPerson(p)}
-                    accessibilityHint="Shows options for this person"
-                  />
-                );
-              })}
-            </Section>
+            <View style={styles.people}>
+              <ThemedText type="smallBold" themeColor="textSecondary" accessibilityRole="header">
+                {participants.length === 1 ? '1 person in' : `${participants.length} people in`}
+              </ThemedText>
+              <PeopleStrip
+                people={participants}
+                myUserId={user?.id ?? null}
+                lastSeen={new Map(locations.map((l) => [l.userId, l.recordedAt]))}
+                live={session.status === 'active'}
+                onFocus={(userId) => {
+                  setFocus({ userId, at: Date.now() });
+                  sheetRef.current?.snapToIndex(0);
+                }}
+                onOptions={(userId) => {
+                  const p = participants.find((x) => x.userId === userId);
+                  if (p) openPerson(p);
+                }}
+              />
+              <ThemedText type="small" themeColor="textSecondary">
+                Press and hold someone for options.
+              </ThemedText>
+            </View>
 
             {can.canInvite ? (
               participants.length >= MAX_PEOPLE ? (
@@ -451,17 +469,6 @@ export default function NightScreen() {
                     );
                   })
               : null}
-
-            <PeopleStrip
-              people={participants}
-              myUserId={user?.id ?? null}
-              lastSeen={new Map(locations.map((l) => [l.userId, l.recordedAt]))}
-              live={session.status === 'active'}
-              onFocus={(userId) => {
-                setFocus({ userId, at: Date.now() });
-                sheetRef.current?.snapToIndex(0);
-              }}
-            />
 
             <View
               accessible
@@ -600,6 +607,7 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   sheet: { paddingHorizontal: Spacing.three, paddingTop: Spacing.two, gap: Spacing.four },
   actions: { gap: Spacing.two },
+  people: { gap: Spacing.two },
   flex: { flex: 1, gap: Spacing.one },
   missed: { gap: Spacing.three, padding: Spacing.four, borderRadius: Radius.lg, borderWidth: 2 },
   missedHeader: { flexDirection: 'row', gap: Spacing.three, alignItems: 'flex-start' },

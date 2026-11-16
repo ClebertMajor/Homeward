@@ -1,5 +1,6 @@
 // Row of everyone in the night at the top of the sheet. Tapping someone who's sharing
-// moves the map to them.
+// moves the map to them; tapping anyone else, or pressing and holding anyone, opens their
+// options (status, add friend, roles, remove).
 import { Pressable, StyleSheet, View } from 'react-native';
 import { ScrollView } from 'react-native-gesture-handler';
 
@@ -17,6 +18,8 @@ type Props = {
   lastSeen: Map<string, string>;
   live: boolean;
   onFocus: (userId: string) => void;
+  /** Options for someone else (not you). */
+  onOptions: (userId: string) => void;
 };
 
 function initials(name: string): string {
@@ -37,7 +40,7 @@ function statusLine(state: LocationSharingState, seen: string | undefined, live:
   return 'Not sharing';
 }
 
-export function PeopleStrip({ people, myUserId, lastSeen, live, onFocus }: Props) {
+export function PeopleStrip({ people, myUserId, lastSeen, live, onFocus, onOptions }: Props) {
   const theme = useTheme();
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
@@ -49,14 +52,21 @@ export function PeopleStrip({ people, myUserId, lastSeen, live, onFocus }: Props
         const ring = missed ? theme.danger : !live ? theme.border : onMap ? (isMe ? theme.primary : theme.success) : theme.border;
         const name = isMe ? 'You' : p.displayName.split(/\s+/)[0] ?? p.displayName;
         const line = missed ? 'Missed check-in' : statusLine(p.locationSharing, seen, live);
+        const options = isMe ? undefined : () => onOptions(p.userId);
+        const press = onMap ? () => onFocus(p.userId) : options;
         return (
           <Pressable
             key={p.userId}
-            onPress={onMap ? () => onFocus(p.userId) : undefined}
-            disabled={!onMap}
-            accessibilityRole={onMap ? 'button' : undefined}
+            onPress={press}
+            onLongPress={options}
+            disabled={!press}
+            accessibilityRole={press ? 'button' : undefined}
             accessibilityLabel={`${isMe ? 'You' : p.displayName}, ${line}`}
-            accessibilityHint={onMap ? 'Shows them on the map' : undefined}
+            accessibilityHint={onMap ? 'Shows them on the map' : options ? 'Shows options for this person' : undefined}
+            accessibilityActions={onMap && options ? [{ name: 'options', label: 'Options' }] : undefined}
+            onAccessibilityAction={(e) => {
+              if (e.nativeEvent.actionName === 'options') options?.();
+            }}
             style={({ pressed }) => [styles.person, { opacity: pressed ? 0.7 : 1 }]}>
             <View style={[styles.avatar, { borderColor: ring, backgroundColor: theme.surfaceRaised }]}>
               <ThemedText type="smallBold" allowFontScaling={false}>
