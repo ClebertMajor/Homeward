@@ -353,6 +353,18 @@ export interface TrackingApi {
   info(token: string): Promise<TrackingInfo | null>;
 }
 
+// ---------------------------------------------------------------------------
+// Saved Home (for "Get home" ride links; only you can see it)
+// ---------------------------------------------------------------------------
+
+export type HomePlace = { name: string; latitude: number; longitude: number; updatedAt: string };
+
+export interface HomeApi {
+  get(): Promise<HomePlace | null>;
+  set(name: string, latitude: number, longitude: number): Promise<HomePlace>;
+  clear(): Promise<void>;
+}
+
 export interface Api {
   auth: AuthApi;
   profiles: ProfileApi;
@@ -365,4 +377,5 @@ export interface Api {
   sos: SosApi;
   contacts: ContactsApi;
   tracking: TrackingApi;
+  home: HomeApi;
 }

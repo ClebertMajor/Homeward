@@ -36,6 +36,7 @@ const MESSAGES: Record<string, string> = {
   invalid_response: 'Pick one of the replies.',
   invalid_outcome: 'Pick “I’m safe” or “False alarm”.',
   invalid_sos: 'Something went wrong with that SOS. Call for help directly.',
+  invalid_home_name: 'Give your Home a name, like your dorm and building (up to 60 characters).',
   invalid_phone: 'Enter a US mobile number with area code, like (225) 555-0123.',
   invalid_contact_name: 'Add their name (up to 40 characters).',
   too_many_contacts: 'You can have up to 5 emergency contacts.',

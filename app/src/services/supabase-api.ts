@@ -520,6 +520,24 @@ export const supabaseApi: Api = {
     },
   },
 
+  home: {
+    async get() {
+      // RLS returns only your own row.
+      const { data: row, error } = await supabase.from('home_places').select('*').maybeSingle();
+      if (error) throw toApiError(error);
+      return row ? { name: row.name, latitude: row.latitude, longitude: row.longitude, updatedAt: row.updated_at } : null;
+    },
+    async set(name, latitude, longitude) {
+      const row = unwrap(
+        await supabase.rpc('set_home', { p_name: name, p_latitude: latitude, p_longitude: longitude }),
+      );
+      return { name: row.name, latitude: row.latitude, longitude: row.longitude, updatedAt: row.updated_at };
+    },
+    async clear() {
+      check(await supabase.rpc('clear_home'));
+    },
+  },
+
   tracking: {
     async info(token) {
       const raw: unknown = unwrapMaybe(await supabase.rpc('tracking_info', { p_token: token }));

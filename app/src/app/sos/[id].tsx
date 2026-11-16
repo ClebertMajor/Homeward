@@ -17,6 +17,7 @@ import { isManager } from '@/features/nights/format';
 import { formatTime } from '@/features/plans/format';
 import { EmergencyCalls } from '@/features/sos/emergency-calls';
 import { batteryLabel, endedTitle, REPLIES, replyButtonLabel, replyLine } from '@/features/sos/format';
+import { GetHomeButton } from '@/features/rides/get-home-button';
 import { useSos } from '@/features/sos/sos-provider';
 import { useFocusLoad } from '@/hooks/use-focus-load';
 import { useTheme } from '@/hooks/use-theme';
@@ -246,6 +247,8 @@ export default function SosScreen() {
       {isOpen && !isMine && isManager(myRole) ? (
         <Button label={`Mark ${alert.displayName} safe`} variant="secondary" onPress={() => resolve('resolved')} />
       ) : null}
+      {/* Once it's over, a ride home is one tap away. */}
+      {!isOpen && isMine ? <GetHomeButton variant="primary" /> : null}
 
       {night ? (
         <Section>
