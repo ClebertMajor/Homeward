@@ -131,15 +131,16 @@ Goal: resolve open decisions and start everything with external wait times.
 
 ## M6 — SOS (highest priority path)
 
-- [ ] **[ios]** Hold 2s to arm → 5s cancel window → send. Cancelled SOS sends nothing (tested)
-- [ ] **[ios]** SOS screen with one-tap 911 and campus security number; copy never implies guaranteed protection
+- [x] **[ios]** Hold 2s to arm → 5s cancel window → send. Cancelled SOS sends nothing (tested)
+- [x] **[ios]** SOS screen with one-tap 911 and campus security number; copy never implies guaranteed protection
+- [x] **[ios]** Receiving an SOS: red banner on the night, map pin even if they weren't sharing, replies, host/co-host can mark safe
 - [x] **[server]** SOS function: idempotent (client-generated SOS ID), payload = who, live location, time, battery (in Postgres, like push; 2026-11-17)
 - [x] **[server]** Fan-out: push to the night out right away
 - [ ] **[server]** SMS fallback if not acknowledged within N seconds (needs Twilio, M5)
 - [ ] **[server]** Confirmed emergency contacts get SMS with tracking link
 - [x] **[server]** Recipient responses: "On my way", "Calling them", "Called 911" (in-app; push actions + SMS replies later)
 - [x] **[server]** Resolve / false alarm → follow-up to everyone in the night (emergency contact: M5)
-- [ ] **[ios]** Offline/poor signal behavior: queue and retry; SMS-from-server still primary
+- [x] **[ios]** Offline/poor signal behavior: saved on the phone, retried with the same id (also after the app restarts)
 - [ ] Tests: fan-out, SMS fallback, cancel window, duplicate requests, resolve flow
 - [ ] Monitoring: Sentry alerts + uptime check on the SOS pipeline
 

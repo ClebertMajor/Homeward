@@ -11,6 +11,8 @@ import { AuthProvider, useAuth } from '@/features/auth/auth-provider';
 import { registerForPush } from '@/features/checkins/push';
 import { configureReminderDisplay, sessionIdFrom } from '@/features/checkins/reminders';
 import { LocationSharingProvider } from '@/features/location/location-sharing-provider';
+import { sosIdFromData } from '@/features/sos/format';
+import { SosProvider } from '@/features/sos/sos-provider';
 import { useTheme } from '@/hooks/use-theme';
 import { api } from '@/services';
 
@@ -30,10 +32,15 @@ function RootNavigator() {
     if (status === 'ready') void registerForPush(api);
   }, [status]);
 
-  // Tapping a check-in reminder or alert opens its night.
+  // Tapping an SOS alert opens the SOS; a check-in reminder or alert opens its night.
   useEffect(() => {
     if (status !== 'ready') return;
     const open = (response: Notifications.NotificationResponse | null) => {
+      const sosId = response ? sosIdFromData(response.notification.request.content.data) : null;
+      if (sosId) {
+        router.push({ pathname: '/sos/[id]', params: { id: sosId } });
+        return;
+      }
       const sessionId = response ? sessionIdFrom(response) : null;
       if (sessionId) router.push({ pathname: '/sessions/[id]', params: { id: sessionId } });
     };
@@ -81,6 +88,8 @@ function RootNavigator() {
         <Stack.Screen name="settings" options={{ headerShown: true, title: 'Settings' }} />
         <Stack.Screen name="change-password" options={{ headerShown: true, title: 'Change password' }} />
         <Stack.Screen name="sessions/[id]" options={{ headerShown: true, title: '' }} />
+        <Stack.Screen name="sos/index" options={{ headerShown: true, title: 'Emergency' }} />
+        <Stack.Screen name="sos/[id]" options={{ headerShown: true, title: 'SOS' }} />
         <Stack.Screen
           name="plans/new"
           options={{ headerShown: true, title: 'Plan a night', presentation: 'modal' }}
@@ -116,7 +125,9 @@ export default function RootLayout() {
         <StatusBar style="auto" />
         <AuthProvider>
           <LocationSharingProvider>
-            <RootNavigator />
+            <SosProvider>
+              <RootNavigator />
+            </SosProvider>
           </LocationSharingProvider>
         </AuthProvider>
       </ThemeProvider>

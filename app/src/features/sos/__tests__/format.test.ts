@@ -1,0 +1,48 @@
+import type { SosAlert } from '@/services';
+
+import { batteryLabel, endedTitle, replyLine, sosIdFromData, telUrl } from '../format';
+
+const base: SosAlert = {
+  id: 's',
+  sessionId: 'n',
+  userId: 'u',
+  displayName: 'Ana',
+  status: 'resolved',
+  location: null,
+  batteryLevel: null,
+  createdAt: '',
+  resolvedAt: '',
+  resolvedBy: 'u',
+  responses: [],
+};
+
+describe('SOS wording', () => {
+  it('says who is calling whom', () => {
+    expect(replyLine('Sam', 'calling', true)).toBe('Sam is calling you');
+    expect(replyLine('Sam', 'calling', false)).toBe('Sam is calling them');
+    expect(replyLine('Sam', 'on_my_way', false)).toBe('Sam is on the way');
+    expect(replyLine('Sam', 'called_911', true)).toBe('Sam called 911');
+  });
+
+  it('shows battery as a percentage', () => {
+    expect(batteryLabel(0.346)).toBe('Battery 35%');
+    expect(batteryLabel(null)).toBeNull();
+  });
+
+  it('words the ending for you and for others', () => {
+    expect(endedTitle(base, false)).toBe('Ana is safe');
+    expect(endedTitle(base, true)).toBe('Your SOS is resolved');
+    expect(endedTitle({ ...base, status: 'false_alarm' }, false)).toBe('Ana’s SOS was a false alarm');
+  });
+
+  it('reads the SOS id from a notification', () => {
+    expect(sosIdFromData({ sosId: 'abc', sessionId: 'n' })).toBe('abc');
+    expect(sosIdFromData({ sessionId: 'n' })).toBeNull();
+    expect(sosIdFromData(null)).toBeNull();
+  });
+
+  it('makes phone numbers tappable', () => {
+    expect(telUrl('+1 225-578-3231')).toBe('tel:+12255783231');
+    expect(telUrl('911')).toBe('tel:911');
+  });
+});

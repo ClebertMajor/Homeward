@@ -80,6 +80,19 @@ export default function HomeScreen() {
     <>
       <Stack.Screen
         options={{
+          headerLeft: () => (
+            <Pressable
+              onPress={() => router.push('/sos')}
+              accessibilityRole="button"
+              accessibilityLabel="Emergency"
+              accessibilityHint="SOS to your night, 911, and campus police"
+              hitSlop={12}
+              style={[styles.sosPill, { backgroundColor: theme.danger }]}>
+              <ThemedText type="smallBold" style={{ color: theme.onDanger }} allowFontScaling={false}>
+                SOS
+              </ThemedText>
+            </Pressable>
+          ),
           headerRight: () => (
             <View style={styles.headerButtons}>
               <Pressable
@@ -205,6 +218,7 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   headerButtons: { flexDirection: 'row', gap: Spacing.two },
+  sosPill: { minHeight: TapTarget - 16, paddingHorizontal: Spacing.three, borderRadius: Radius.pill, alignItems: 'center', justifyContent: 'center' },
   headerButton: { minWidth: TapTarget - 12, minHeight: TapTarget - 12, alignItems: 'center', justifyContent: 'center' },
   badge: { position: 'absolute', top: 4, right: 2, width: 10, height: 10, borderRadius: 5 },
   block: { gap: Spacing.three },

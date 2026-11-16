@@ -238,6 +238,60 @@ export interface LocationApi {
   mySharingSessionIds(): Promise<string[]>;
 }
 
+// ---------------------------------------------------------------------------
+// SOS (the server tells the night; the phone's cancel window runs before send)
+// ---------------------------------------------------------------------------
+
+export type SosStatus = 'active' | 'resolved' | 'false_alarm' | 'closed';
+export type SosReply = 'on_my_way' | 'calling' | 'called_911';
+
+export type SosResponseEntry = {
+  userId: string;
+  displayName: string;
+  response: SosReply;
+  updatedAt: string;
+};
+
+export type SosAlert = {
+  id: string;
+  sessionId: string;
+  userId: string;
+  displayName: string;
+  status: SosStatus;
+  /** Only while it's open. */
+  location: { latitude: number; longitude: number; accuracyM: number | null; recordedAt: string } | null;
+  /** 0-1, if the phone reported it. */
+  batteryLevel: number | null;
+  createdAt: string;
+  resolvedAt: string | null;
+  resolvedBy: string | null;
+  responses: SosResponseEntry[];
+};
+
+export type SosSend = {
+  /** Made by the phone; retries reuse it so nobody is told twice. */
+  id: string;
+  sessionId: string;
+  fix: LocationFix | null;
+  batteryLevel: number | null;
+  triggeredAt: Date;
+};
+
+export interface SosApi {
+  /** Returns the id of your open SOS (an earlier one if you already had one open). */
+  send(input: SosSend): Promise<string>;
+  /** Fresh location/battery while it's open. False if it's no longer open. */
+  update(id: string, fix: LocationFix, batteryLevel: number | null): Promise<boolean>;
+  respond(id: string, reply: SosReply): Promise<void>;
+  /** You, or a host/co-host. */
+  resolve(id: string, outcome: 'resolved' | 'false_alarm'): Promise<void>;
+  get(id: string): Promise<SosAlert | null>;
+  /** Open SOS alerts in a night (RLS: only nights you're in). */
+  listOpen(sessionId: string): Promise<SosAlert[]>;
+  /** Your own open SOS alerts, in any night. */
+  listMineOpen(): Promise<SosAlert[]>;
+}
+
 export interface Api {
   auth: AuthApi;
   profiles: ProfileApi;
@@ -247,4 +301,5 @@ export interface Api {
   invites: InvitesApi;
   friends: FriendsApi;
   location: LocationApi;
+  sos: SosApi;
 }
