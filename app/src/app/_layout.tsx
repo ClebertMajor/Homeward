@@ -98,8 +98,13 @@ function RootNavigator() {
           options={{ headerShown: true, title: 'Plan a night', presentation: 'modal' }}
         />
       </Stack.Protected>
-      {/* An emergency contact's SOS link works signed in or out (the token is the key). */}
-      <Stack.Screen name="track/[token]" options={{ headerShown: true, title: 'SOS' }} />
+      {/* An emergency contact's SOS link works signed in or out (the token is the key).
+          Not while loading: then it would be the only screen allowed, and the app would
+          open on it at launch instead of waiting for sign-in to load. Declared last so it's
+          never the first choice for signed-in or signed-out people either. */}
+      <Stack.Protected guard={status !== 'loading'}>
+        <Stack.Screen name="track/[token]" options={{ headerShown: true, title: 'SOS' }} />
+      </Stack.Protected>
     </Stack>
   );
 }
