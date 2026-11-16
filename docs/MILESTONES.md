@@ -181,6 +181,8 @@ Goal: resolve open decisions and start everything with external wait times.
 - [x] **[ios]** `LSApplicationQueriesSchemes` entries; web fallback when apps aren't installed (Expo Go: try the app link, then web)
 - [x] **[ios]** "Get home" button on session and post-SOS screens (and Home during a live night)
 
+- [x] **[ios]** "I'm heading home": walking / Uber / Lyft / ride + ETA told to the night; "I'm home"; server alerts the night 15 min after the ETA (added 2026-11-20)
+
 **Exit criteria:** destination prefilled in both apps and in web fallback.
 **[device]** with Uber/Lyft installed and not installed.
 

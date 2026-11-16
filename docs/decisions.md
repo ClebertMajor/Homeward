@@ -2,6 +2,21 @@
 
 Newest first. One entry per decision: what, why, date.
 
+## 2026-11-20 — Heading home with an ETA; slim location bar
+Requested by the user (beyond the MVP list, approved 2026-11-20):
+- **"I'm heading home" no longer leaves the night.** Pick Walking / Uber / Lyft / "Someone's
+  driving me", then about when (an estimate from where you are to your saved Home, or 15/30/45/60
+  min). The night gets "Clay is heading home · Walking · home by about 11:40 PM". Walking opens
+  Apple Maps walking directions (unified Maps URL on iOS 18.4+, the older Map Links format
+  before); Uber/Lyft open with Home prefilled. You keep sharing (if you were) until **I'm home**,
+  which tells the night and leaves it. "Leave this night" is still there for leaving without it.
+- **Server-side ladder like check-ins:** "Home yet?" to you at the ETA; the night is told 15
+  minutes later if you haven't tapped I'm home. Check-in reminders pause while heading home.
+  Only the time is shared; nothing about where home is.
+- **Slim location bar** instead of the big cards while sharing (night screen and Home): it still
+  shows who can see you and keeps Stop one tap away, as CLAUDE.md requires. Fully removing them
+  was considered and declined for that reason.
+
 ## 2026-11-19 — Ride links home (M9)
 - **Uber** (checked in developer.uber.com/docs/deep-linking): app link
   `uber://?action=setPickup&pickup=my_location&dropoff[latitude]=…&dropoff[longitude]=…&dropoff[nickname]=…`;

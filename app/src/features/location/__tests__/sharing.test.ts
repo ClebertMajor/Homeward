@@ -78,6 +78,7 @@ describe('who can see you', () => {
     joinedAt: now.toISOString(),
     role: 'member',
     locationSharing: 'off',
+    headingHome: null,
     checkIn: { enabled: true, dueAt: null, lastCheckedInAt: null, snoozeUsed: false, stage: 0 },
   });
 

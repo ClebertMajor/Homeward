@@ -48,10 +48,17 @@ export function PeopleStrip({ people, myUserId, lastSeen, live, onFocus, onOptio
         const isMe = p.userId === myUserId;
         const seen = lastSeen.get(p.userId);
         const onMap = live && seen !== undefined;
-        const missed = live && p.checkIn.stage >= 3;
+        const overdue = live && (p.headingHome?.stage ?? 0) >= 2;
+        const missed = (live && p.checkIn.stage >= 3) || overdue;
         const ring = missed ? theme.danger : !live ? theme.border : onMap ? (isMe ? theme.primary : theme.success) : theme.border;
         const name = isMe ? 'You' : p.displayName.split(/\s+/)[0] ?? p.displayName;
-        const line = missed ? 'Missed check-in' : statusLine(p.locationSharing, seen, live);
+        const line = overdue
+          ? 'Not home yet'
+          : missed
+            ? 'Missed check-in'
+            : live && p.headingHome
+              ? 'Heading home'
+              : statusLine(p.locationSharing, seen, live);
         const options = isMe ? undefined : () => onOptions(p.userId);
         const press = onMap ? () => onFocus(p.userId) : options;
         return (

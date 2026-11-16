@@ -19,6 +19,28 @@ export function choose(title: string, choices: Choice[], message?: string): void
   ]);
 }
 
+/** Like choose(), as a promise: the picked index, or null for Cancel. */
+export function pick(title: string, labels: string[], message?: string): Promise<number | null> {
+  return new Promise((resolve) => {
+    if (Platform.OS === 'ios') {
+      ActionSheetIOS.showActionSheetWithOptions(
+        { title, message, options: [...labels, 'Cancel'], cancelButtonIndex: labels.length },
+        (index) => resolve(index < labels.length ? index : null),
+      );
+      return;
+    }
+    Alert.alert(
+      title,
+      message,
+      [
+        ...labels.map((text, i) => ({ text, onPress: () => resolve(i) })),
+        { text: 'Cancel', style: 'cancel' as const, onPress: () => resolve(null) },
+      ],
+      { cancelable: true, onDismiss: () => resolve(null) },
+    );
+  });
+}
+
 /** Yes/no confirmation for anything destructive. */
 export function confirm(title: string, message: string, actionLabel: string, onConfirm: () => void): void {
   Alert.alert(title, message, [

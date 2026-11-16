@@ -13,6 +13,7 @@ import type {
   Plan,
   Session,
   SessionEndReason,
+  SessionParticipant,
   SessionStatus,
   SessionWithPlan,
   ContactStatus,
@@ -21,6 +22,7 @@ import type {
   SosReply,
   SosStatus,
   TrackingInfo,
+  TravelMode,
 } from './api';
 import type { Database } from './database.types';
 import { toApiError } from './errors';
@@ -204,7 +206,7 @@ export const supabaseApi: Api = {
         await supabase
           .from('session_participants')
           .select(
-            'user_id, role, joined_at, location_sharing, check_ins_enabled, check_in_due_at, last_checked_in_at, check_in_snooze_used, check_in_stage',
+            'user_id, role, joined_at, location_sharing, check_ins_enabled, check_in_due_at, last_checked_in_at, check_in_snooze_used, check_in_stage, heading_home_at, home_eta, home_travel, home_stage',
           )
           .eq('session_id', sessionId)
           .is('left_at', null)
@@ -225,6 +227,7 @@ export const supabaseApi: Api = {
             snoozeUsed: r.check_in_snooze_used,
             stage: toStage(r.check_in_stage),
           },
+          headingHome: toHeadingHome(r.heading_home_at, r.home_eta, r.home_travel, r.home_stage),
         }))
         .sort((a, b) => ROLE_ORDER[a.role] - ROLE_ORDER[b.role]);
     },
@@ -245,6 +248,23 @@ export const supabaseApi: Api = {
     },
     async leave(sessionId) {
       check(await supabase.rpc('leave_session', { p_session_id: sessionId }));
+    },
+    async startHeadingHome(sessionId, travel, eta) {
+      return new Date(
+        unwrap(
+          await supabase.rpc('start_heading_home', {
+            p_session_id: sessionId,
+            p_travel: travel,
+            p_eta: eta.toISOString(),
+          }),
+        ),
+      );
+    },
+    async cancelHeadingHome(sessionId) {
+      check(await supabase.rpc('cancel_heading_home', { p_session_id: sessionId }));
+    },
+    async arrivedHome(sessionId) {
+      check(await supabase.rpc('arrived_home', { p_session_id: sessionId }));
     },
     async end(sessionId) {
       check(await supabase.rpc('end_session', { p_session_id: sessionId }));
@@ -684,6 +704,19 @@ async function toSosAlerts(rows: SosRow[]): Promise<SosAlert[]> {
         : [];
     }),
   }));
+}
+
+const TRAVEL_MODES: readonly TravelMode[] = ['walk', 'uber', 'lyft', 'ride'];
+
+function toHeadingHome(
+  since: string | null,
+  eta: string | null,
+  travel: string | null,
+  stage: number,
+): SessionParticipant['headingHome'] {
+  const mode = TRAVEL_MODES.find((m) => m === travel);
+  if (!since || !eta || !mode) return null;
+  return { since, eta, travel: mode, stage: stage >= 2 ? 2 : stage === 1 ? 1 : 0 };
 }
 
 const CONTACT_STATUSES: readonly ContactStatus[] = ['pending', 'confirmed', 'opted_out'];

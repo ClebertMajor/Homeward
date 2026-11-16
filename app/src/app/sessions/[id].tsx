@@ -22,7 +22,9 @@ import { YourLocationCard } from '@/features/location/your-location-card';
 import { MAX_PEOPLE, nightActions, personActions, roleLabel } from '@/features/nights/format';
 import { PeopleStrip } from '@/features/nights/people-strip';
 import { endReasonLabel, formatTime, formatWhen } from '@/features/plans/format';
-import { GetHomeButton } from '@/features/rides/get-home-button';
+import { travelLabel } from '@/features/rides/heading-home';
+import { HeadingHomeCard } from '@/features/rides/heading-home-card';
+import { headingHomeFlow } from '@/features/rides/heading-home-flow';
 import { SosButton } from '@/features/sos/sos-button';
 import { useSos } from '@/features/sos/sos-provider';
 import { useFocusLoad } from '@/hooks/use-focus-load';
@@ -183,7 +185,13 @@ export default function NightScreen() {
     const point = pointsByUser.get(p.userId);
     const parts = [p.role === 'member' ? null : roleLabel(p.role)];
     if (session.status === 'active') {
-      parts.push(personCheckInLabel(p.checkIn));
+      parts.push(
+        p.headingHome
+          ? p.headingHome.stage >= 2
+            ? `Not home yet (expected ${formatTime(p.headingHome.eta)})`
+            : `Heading home: ${travelLabel(p.headingHome.travel).toLowerCase()}, home by ${formatTime(p.headingHome.eta)}`
+          : personCheckInLabel(p.checkIn),
+      );
       parts.push(
         p.locationSharing === 'sharing' && point
           ? `${sharingLabel('sharing')}, updated ${formatAge(point.recordedAt)}`
@@ -264,6 +272,21 @@ export default function NightScreen() {
     ]);
   }
 
+  function headHome() {
+    if (mySos) {
+      Alert.alert('Your SOS is still on', 'Mark yourself safe (or a false alarm) first, so your night knows.', [
+        { text: 'Not now', style: 'cancel' },
+        { text: 'Open my SOS', onPress: () => router.push({ pathname: '/sos/[id]', params: { id: mySos.id } }) },
+      ]);
+      return;
+    }
+    setBusy('home');
+    void headingHomeFlow(sessionId, plan.title).finally(() => {
+      setBusy(null);
+      void reload();
+    });
+  }
+
   function leave() {
     if (mySos) {
       Alert.alert('Your SOS is still on', 'Mark yourself safe (or a false alarm) first, so your night knows.', [
@@ -282,7 +305,7 @@ export default function NightScreen() {
       const next = [...others].sort((a, b) => Number(b.role === 'cohost') - Number(a.role === 'cohost'))[0];
       if (next) message = `${next.displayName} will become the host. ${message}`;
     }
-    confirm(session.status === 'active' ? 'Heading home?' : 'Can’t make it?', message, 'Leave', () =>
+    confirm(session.status === 'active' ? 'Leave this night?' : 'Can’t make it?', message, 'Leave', () =>
       void run('leave', () => api.sessions.leave(sessionId), () => router.back()),
     );
   }
@@ -493,6 +516,47 @@ export default function NightScreen() {
 
             {session.status === 'active'
               ? participants
+                  .filter((p) => p.userId !== user?.id && (p.headingHome?.stage ?? 0) >= 2)
+                  .map((p) => {
+                    const point = pointsByUser.get(p.userId);
+                    const eta = p.headingHome ? formatTime(p.headingHome.eta) : '';
+                    return (
+                      <View
+                        key={`overdue-${p.userId}`}
+                        style={[styles.missed, { backgroundColor: theme.surface, borderColor: theme.danger }]}>
+                        <View
+                          style={styles.missedHeader}
+                          accessible
+                          accessibilityLabel={`${p.displayName} isn’t home yet. They expected to be home by ${eta}.`}>
+                          <Icon name="house.fill" size={28} color="dangerText" />
+                          <View style={styles.flex}>
+                            <ThemedText type="heading" themeColor="dangerText">
+                              {p.displayName} isn’t home yet
+                            </ThemedText>
+                            <ThemedText themeColor="textSecondary">
+                              They expected to be home by {eta}.{' '}
+                              {point ? `Last shared location ${formatAge(point.recordedAt)}.` : 'Try calling or texting them.'}
+                            </ThemedText>
+                          </View>
+                        </View>
+                        {point ? (
+                          <Button
+                            label={`Show ${p.displayName} on the map`}
+                            icon="location.fill"
+                            variant="secondary"
+                            onPress={() => {
+                              setFocus({ userId: p.userId, at: Date.now() });
+                              sheetRef.current?.snapToIndex(0);
+                            }}
+                          />
+                        ) : null}
+                      </View>
+                    );
+                  })
+              : null}
+
+            {session.status === 'active'
+              ? participants
                   .filter((p) => p.userId !== user?.id && p.checkIn.stage >= 3)
                   .map((p) => {
                     const point = pointsByUser.get(p.userId);
@@ -560,20 +624,33 @@ export default function NightScreen() {
                     busy={busy === 'start'}
                   />
                 ) : null}
-                {can.canLeave ? (
+                {can.canLeave && session.status === 'active' && !me.headingHome ? (
                   <Button
-                    label={session.status === 'active' ? 'I’m heading home' : 'Can’t make it'}
+                    label="I’m heading home"
                     variant="secondary"
-                    icon={session.status === 'active' ? 'house.fill' : undefined}
-                    onPress={leave}
-                    busy={busy === 'leave'}
+                    icon="house.fill"
+                    onPress={headHome}
+                    busy={busy === 'home'}
+                    accessibilityHint="Pick how you're getting home; your night is told your ETA"
                   />
                 ) : null}
-                {session.status === 'active' ? <GetHomeButton /> : null}
+                {can.canLeave && session.status !== 'active' ? (
+                  <Button label="Can’t make it" variant="secondary" onPress={leave} busy={busy === 'leave'} />
+                ) : null}
               </View>
             ) : null}
 
-            {session.status === 'active' ? (
+            {session.status === 'active' && me.headingHome ? (
+              <HeadingHomeCard
+                sessionId={sessionId}
+                state={me.headingHome}
+                sosOpen={mySos !== null}
+                onArrived={() => router.back()}
+                onChanged={() => void reload()}
+              />
+            ) : null}
+
+            {session.status === 'active' && !me.headingHome ? (
               <CheckInCard
                 sessionId={sessionId}
                 title={plan.title}
@@ -633,8 +710,11 @@ export default function NightScreen() {
               </Section>
             ) : null}
 
-            {can.canEnd || can.canCancel ? (
+            {can.canEnd || can.canCancel || (can.canLeave && session.status === 'active') ? (
               <Section>
+                {can.canLeave && session.status === 'active' ? (
+                  <Row title="Leave this night" icon="rectangle.portrait.and.arrow.right" onPress={leave} />
+                ) : null}
                 {can.canEnd ? (
                   <Row
                     title="End the night for everyone"
