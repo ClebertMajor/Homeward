@@ -2,6 +2,28 @@
 
 Newest first. One entry per decision: what, why, date.
 
+## 2026-11-18 — Emergency contacts with a demo inbox (no Twilio yet)
+Twilio trials can't text US phones without an upgraded, registered (A2P 10DLC) number, so
+texting starts in **demo mode**:
+- Every text goes into `sms_messages`. In `demo` mode (`private.config.sms_mode`) it's
+  "delivered" to an in-app **demo inbox**, and the inbox can simulate the contact's reply
+  (YES / STOP / START / HELP) through `private.handle_inbound_sms`, the same handler the
+  Twilio webhook will call. In `twilio` mode texts are queued for a sender and demo replies
+  are refused, so nobody can fake consent.
+- **Consent:** contacts get SOS texts only after YES. **STOP** opts that number out for every
+  user immediately (and drops queued texts); START opts back in but each person must get a
+  new YES. YES confirms the most recent request to that number.
+- **SOS texts** go to confirmed contacts with a per-contact tracking link (32-char random
+  token, expires after 24 h, no location once the SOS ends). Follow-up text on resolve /
+  false alarm / close. Missed check-ins text contacts only if the user turns it on.
+- `public.tracking_info(token)` (no sign-in) is what the link shows; the M7 web page will
+  call it. For now the link is `safetyapp://track/<token>` and opens in the app.
+- The product name for texts lives in `private.config.app_name` (database layer).
+- **To switch to Twilio later:** upgrade + register a number (Sole Proprietor 10DLC or
+  toll-free), add an Edge Function sender for `queued` texts and a signed inbound webhook
+  that calls `handle_inbound_sms`, set `sms_mode = 'twilio'`. Consent wording and 10DLC
+  registration need legal review first.
+
 ## 2026-11-17 — SOS to the night out (M6 step 1)
 - **Server owns delivery.** `send_sos` takes an id made by the phone, so retries on bad signal
   never create or send a second SOS; one open SOS per person per night. Pushes go out right

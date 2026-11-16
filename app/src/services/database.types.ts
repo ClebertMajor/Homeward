@@ -19,6 +19,20 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"emergency_contacts": {
+                  Row: {
+                    "confirmed_at": string | null,"consent_sent_at": string | null,"created_at": string,"id": string,"name": string,"opted_out_at": string | null,"phone": string,"status": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "confirmed_at"?: string | null,"consent_sent_at"?: string | null,"created_at"?: string,"id"?: string,"name": string,"opted_out_at"?: string | null,"phone": string,"status"?: string,"user_id": string
+                  }
+                  Update: {
+                    "confirmed_at"?: string | null,"consent_sent_at"?: string | null,"created_at"?: string,"id"?: string,"name"?: string,"opted_out_at"?: string | null,"phone"?: string,"status"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"friendships": {
                   Row: {
                     "addressee_id": string,"created_at": string,"requester_id": string,"responded_at": string | null,"status": string
@@ -75,14 +89,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "age_confirmed_at": string,"campus_id": string,"created_at": string,"display_name": string,"id": string
+                    "age_confirmed_at": string,"campus_id": string,"created_at": string,"display_name": string,"id": string,"text_contacts_on_missed_check_in": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "age_confirmed_at": string,"campus_id": string,"created_at"?: string,"display_name": string,"id": string
+                    "age_confirmed_at": string,"campus_id": string,"created_at"?: string,"display_name": string,"id": string,"text_contacts_on_missed_check_in"?: boolean
                   }
                   Update: {
-                    "age_confirmed_at"?: string,"campus_id"?: string,"created_at"?: string,"display_name"?: string,"id"?: string
+                    "age_confirmed_at"?: string,"campus_id"?: string,"created_at"?: string,"display_name"?: string,"id"?: string,"text_contacts_on_missed_check_in"?: boolean
                   }
                   Relationships: [
                     {
@@ -207,6 +221,26 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"sms_messages": {
+                  Row: {
+                    "body": string,"contact_id": string | null,"created_at": string,"dedupe_key": string | null,"direction": string,"id": string,"kind": string,"link_token": string | null,"phone": string,"sent_at": string | null,"status": string,"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"contact_id"?: string | null,"created_at"?: string,"dedupe_key"?: string | null,"direction": string,"id"?: string,"kind": string,"link_token"?: string | null,"phone": string,"sent_at"?: string | null,"status": string,"user_id"?: string | null
+                  }
+                  Update: {
+                    "body"?: string,"contact_id"?: string | null,"created_at"?: string,"dedupe_key"?: string | null,"direction"?: string,"id"?: string,"kind"?: string,"link_token"?: string | null,"phone"?: string,"sent_at"?: string | null,"status"?: string,"user_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sms_messages_contact_id_fkey"
+      columns: ["contact_id"]
+isOneToOne: false
+      referencedRelation: "emergency_contacts"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"sos_alerts": {
                   Row: {
                     "accuracy_m": number | null,"battery_level": number | null,"client_triggered_at": string | null,"created_at": string,"id": string,"latitude": number | null,"location_at": string | null,"longitude": number | null,"resolved_at": string | null,"resolved_by": string | null,"session_id": string,"status": string,"user_id": string
@@ -253,7 +287,25 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "cancel_invite":
+            "add_emergency_contact":
+{ Args: { "p_name": string,"p_phone": string }; Returns: {
+              "confirmed_at": string | null,
+"consent_sent_at": string | null,
+"created_at": string,
+"id": string,
+"name": string,
+"opted_out_at": string | null,
+"phone": string,
+"status": string,
+"user_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "emergency_contacts"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"cancel_invite":
 { Args: { "p_invite_id": string }; Returns: undefined
                            },
 "cancel_plan":
@@ -268,7 +320,8 @@ isOneToOne: false
 "campus_id": string,
 "created_at": string,
 "display_name": string,
-"id": string
+"id": string,
+"text_contacts_on_missed_check_in": boolean
             }
                           SetofOptions: {
         from: "*"
@@ -299,6 +352,9 @@ isOneToOne: false
 "delete_my_account":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"demo_contact_reply":
+{ Args: { "p_body": string,"p_contact_id": string }; Returns: string
+                           },
 "end_session":
 { Args: { "p_session_id": string }; Returns: undefined
                            },
@@ -317,11 +373,17 @@ isOneToOne: false
 "register_push_token":
 { Args: { "p_local_reminders"?: boolean,"p_token": string }; Returns: undefined
                            },
+"remove_emergency_contact":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
 "remove_friend":
 { Args: { "p_user_id": string }; Returns: undefined
                            },
 "remove_participant":
 { Args: { "p_session_id": string,"p_user_id": string }; Returns: undefined
+                           },
+"resend_contact_consent":
+{ Args: { "p_id": string }; Returns: undefined
                            },
 "resolve_sos":
 { Args: { "p_id": string,"p_outcome": string }; Returns: undefined
@@ -353,8 +415,14 @@ isOneToOne: false
 "set_location_sharing":
 { Args: { "p_session_id": string,"p_state": string }; Returns: string
                            },
+"set_missed_check_in_texts":
+{ Args: { "p_enabled": boolean }; Returns: undefined
+                           },
 "set_participant_role":
 { Args: { "p_role": string,"p_session_id": string,"p_user_id": string }; Returns: undefined
+                           },
+"sms_mode":
+{ Args: Record<PropertyKey, never>; Returns: string
                            },
 "snooze_check_in":
 { Args: { "p_session_id": string }; Returns: string
@@ -382,6 +450,9 @@ isOneToOne: false
 "stop_sharing_everywhere":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"tracking_info":
+{ Args: { "p_token": string }; Returns: Json
+                           },
 "unregister_push_token":
 { Args: { "p_token": string }; Returns: undefined
                            },
@@ -394,7 +465,8 @@ isOneToOne: false
 "campus_id": string,
 "created_at": string,
 "display_name": string,
-"id": string
+"id": string,
+"text_contacts_on_missed_check_in": boolean
             }
                           SetofOptions: {
         from: "*"
