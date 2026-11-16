@@ -2,6 +2,27 @@
 
 Newest first. One entry per decision: what, why, date.
 
+## 2026-11-16 — Test demo: push through Expo's push service, sent from Postgres
+For now the app is a **test demo** on Expo Go, without the paid Apple account. Features
+blocked by that account get an Expo Go workaround, with the real-build path written down.
+- **Push:** phones register an Expo push token (`push_tokens`). Every minute pg_cron runs
+  `private.send_pushes()`, which POSTs the check-in outbox to Expo's push service with
+  `pg_net`, then reads the answers on the next run (ok = delivered, `DeviceNotRegistered`
+  deletes the token, other failures retry up to 3 times, alerts older than 30 minutes are
+  dropped). Expo Go on iPhone receives these through Expo's own Apple credentials.
+- **Why not an Edge Function calling APNs:** direct APNs needs our own Apple key (paid account).
+  Sending from Postgres needs no deploy step or secrets for the demo; the whole path ships
+  with `db push`. Move to an Edge Function when SMS (Twilio) lands, if it simplifies things.
+- **Real build later:** upload an APNs key to Expo (EAS credentials). Same tokens, same sender.
+  Expo Go likely lacks the Time Sensitive entitlement, so alerts there may not break through
+  Focus; a real build fixes that.
+- **No duplicate reminders:** the phone still schedules its own reminders (they work with no
+  signal), so it registers with `local_reminders = true` and the server pushes it only alerts
+  about other people. Escalation itself stays server-side.
+- **Known gap:** a request that times out but was actually delivered can be retried once, so
+  a duplicate alert is possible (never a missing one). Expo receipts (checked ~15 min later)
+  aren't read yet.
+
 ## 2026-11-13 — Nights out replace crews
 Standing crews felt redundant. Now you create a night out and invite people to it:
 - The creator is **host**; the host can make **co-hosts**. Hosts/co-hosts end or cancel the

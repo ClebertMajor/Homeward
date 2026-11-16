@@ -1,8 +1,9 @@
 // Phone-side check-in reminders (local notifications; these work in Expo Go).
 //
 // The server owns the timers and the escalation. These reminders are an extra so your
-// phone nudges you even when the app is closed, until push arrives with a development
-// build. They're rescheduled from the server's due time whenever the app loads a night,
+// phone nudges you even when the app is closed, with or without signal. Server pushes
+// (push.ts) cover alerts about other people; the server skips pushing these reminders to
+// phones that schedule them here. They're rescheduled from the server's due time whenever the app loads a night,
 // and cancelled for nights you're no longer in.
 //
 // Lock-screen text never includes locations.
@@ -43,13 +44,13 @@ export async function askForReminders(): Promise<boolean> {
   const current = await Notifications.getPermissionsAsync();
   if (current.granted) return true;
   if (!current.canAskAgain) {
-    Alert.alert('Notifications are off', 'To get check-in reminders, turn on notifications for this app in Settings.');
+    Alert.alert('Notifications are off', 'To get check-in reminders and alerts, turn on notifications for this app in Settings.');
     return false;
   }
   const go = await new Promise<boolean>((resolve) =>
     Alert.alert(
-      'Get check-in reminders?',
-      'Your phone will remind you when it’s time to check in, even if the app is closed. Your phone will ask for permission next.',
+      'Get check-in alerts?',
+      'Your phone will remind you when it’s time to check in, and let you know if someone in your night misses one, even if the app is closed. Your phone will ask for permission next.',
       [
         { text: 'Not now', style: 'cancel', onPress: () => resolve(false) },
         { text: 'Continue', onPress: () => resolve(true) },

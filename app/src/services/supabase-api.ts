@@ -22,6 +22,9 @@ import { supabase } from './supabase';
 
 type Result<T> = { data: T | null; error: unknown };
 
+/** This phone's push token as registered for the signed-in user (unregistered at sign-out). */
+let registeredPushToken: string | null = null;
+
 /** Throws a friendly ApiError on failure. For calls that return nothing. */
 function check(result: { error: unknown }): void {
   if (result.error) throw toApiError(result.error);
@@ -82,6 +85,16 @@ export const supabaseApi: Api = {
       check(await supabase.auth.updateUser({ password, data: { has_password: true } }));
     },
     async signOut() {
+      // Stop alerts to this phone first (needs the session). Best effort: signing out
+      // must work offline too; the server drops dead tokens when Expo reports them.
+      const token = registeredPushToken;
+      if (token) {
+        registeredPushToken = null;
+        await supabase.rpc('unregister_push_token', { p_token: token }).then(
+          () => undefined,
+          () => undefined,
+        );
+      }
       check(await supabase.auth.signOut());
     },
     async getUser() {
@@ -255,6 +268,13 @@ export const supabaseApi: Api = {
     },
     async setInterval(sessionId, minutes) {
       check(await supabase.rpc('set_check_in_interval', { p_session_id: sessionId, p_minutes: minutes }));
+    },
+  },
+
+  push: {
+    async register(token, localReminders) {
+      check(await supabase.rpc('register_push_token', { p_token: token, p_local_reminders: localReminders }));
+      registeredPushToken = token;
     },
   },
 

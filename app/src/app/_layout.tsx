@@ -8,9 +8,11 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { Colors } from '@/constants/theme';
 import { AuthProvider, useAuth } from '@/features/auth/auth-provider';
+import { registerForPush } from '@/features/checkins/push';
 import { configureReminderDisplay, sessionIdFrom } from '@/features/checkins/reminders';
 import { LocationSharingProvider } from '@/features/location/location-sharing-provider';
 import { useTheme } from '@/hooks/use-theme';
+import { api } from '@/services';
 
 void SplashScreen.preventAutoHideAsync();
 configureReminderDisplay();
@@ -23,7 +25,12 @@ function RootNavigator() {
     if (status !== 'loading') void SplashScreen.hideAsync();
   }, [status]);
 
-  // Tapping a check-in reminder opens its night.
+  // Once signed in, tell the server where to push alerts (only if notifications are allowed).
+  useEffect(() => {
+    if (status === 'ready') void registerForPush(api);
+  }, [status]);
+
+  // Tapping a check-in reminder or alert opens its night.
   useEffect(() => {
     if (status !== 'ready') return;
     const open = (response: Notifications.NotificationResponse | null) => {
