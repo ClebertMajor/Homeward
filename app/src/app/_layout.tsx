@@ -90,11 +90,16 @@ function RootNavigator() {
         <Stack.Screen name="sessions/[id]" options={{ headerShown: true, title: '' }} />
         <Stack.Screen name="sos/index" options={{ headerShown: true, title: 'Emergency' }} />
         <Stack.Screen name="sos/[id]" options={{ headerShown: true, title: 'SOS' }} />
+        <Stack.Screen name="contacts/index" options={{ headerShown: true, title: 'Emergency contacts' }} />
+        <Stack.Screen name="contacts/new" options={{ headerShown: true, title: 'Add a contact', presentation: 'modal' }} />
+        <Stack.Screen name="contacts/[id]" options={{ headerShown: true, title: '' }} />
         <Stack.Screen
           name="plans/new"
           options={{ headerShown: true, title: 'Plan a night', presentation: 'modal' }}
         />
       </Stack.Protected>
+      {/* An emergency contact's SOS link works signed in or out (the token is the key). */}
+      <Stack.Screen name="track/[token]" options={{ headerShown: true, title: 'SOS' }} />
     </Stack>
   );
 }

@@ -123,7 +123,7 @@ Goal: resolve open decisions and start everything with external wait times.
 - [ ] **[server]** Real sending via Twilio + inbound webhook (needs an upgraded, registered Twilio number)
 - [ ] **[server]** Twilio webhook signature validation; Zod input validation
 - [x] **[server]** Opt-in setting (default off) for texting contacts on missed check-ins
-- [ ] **[ios]** Add/remove contact, see confirmation status
+- [x] **[ios]** Add/remove contact, see confirmation status, resend consent, missed-check-in setting; demo inbox with reply-as-contact (2026-11-18)
 - [ ] Phone numbers never in plain-text logs
 
 **Exit criteria:** unconfirmed and opted-out contacts provably receive nothing (tests).
@@ -153,6 +153,7 @@ Goal: resolve open decisions and start everything with external wait times.
 ## M7 — Emergency Contact Tracking Page
 
 - [x] **[server]** Unique, expiring tokens per SOS per contact (24 h; `tracking_info` RPC, no sign-in)
+- [x] In-app tracking view for the demo (same data the page will show: live location, last updated, responder statuses)
 - [ ] **[web]** Small static page: live location, last updated time, responder statuses
 - [ ] Stops updating when SOS resolves; shows "marked themselves safe"
 - [x] Expired/invalid tokens show nothing sensitive
