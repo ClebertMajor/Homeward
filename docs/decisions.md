@@ -18,6 +18,10 @@ Newest first. One entry per decision: what, why, date.
   it first.
 - **Not yet:** SMS fallback and emergency-contact texts (need Twilio, M5); tracking page (M7);
   locked-phone triggers (need the paid Apple account, M8; demo uses an in-app button).
+- **App (step 2):** the SOS is saved on the phone before the first send attempt and retried with
+  the same id (backoff 2-30 s, and on launch / back in the foreground). It's sent with the last
+  known position right away, then updated with a fresh fix every 30 s while the app is open.
+  Demo workarounds for locked-phone triggers: `docs/demo-workarounds.md`.
 
 ## 2026-11-16 — Test demo: push through Expo's push service, sent from Postgres
 For now the app is a **test demo** on Expo Go, without the paid Apple account. Features

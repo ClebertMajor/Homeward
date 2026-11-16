@@ -1,0 +1,57 @@
+// SOS wording. Casual and clear; never promises protection (the app doesn't replace 911).
+import type { SosAlert, SosReply } from '@/services';
+
+export const REPLIES: readonly SosReply[] = ['on_my_way', 'calling', 'called_911'];
+
+/** Button text for a reply. */
+export function replyButtonLabel(reply: SosReply): string {
+  switch (reply) {
+    case 'on_my_way':
+      return 'On my way';
+    case 'calling':
+      return 'Calling them';
+    case 'called_911':
+      return 'Called 911';
+  }
+}
+
+/** "Ana is on the way" (you = the person reading it; for the sender, "calling you"). */
+export function replyLine(name: string, reply: SosReply, aboutYou: boolean): string {
+  switch (reply) {
+    case 'on_my_way':
+      return `${name} is on the way`;
+    case 'calling':
+      return aboutYou ? `${name} is calling you` : `${name} is calling them`;
+    case 'called_911':
+      return `${name} called 911`;
+  }
+}
+
+export function batteryLabel(level: number | null): string | null {
+  if (level === null) return null;
+  return `Battery ${Math.round(level * 100)}%`;
+}
+
+/** Heading once it's over. */
+export function endedTitle(sos: SosAlert, isMine: boolean): string {
+  switch (sos.status) {
+    case 'false_alarm':
+      return isMine ? 'You marked it a false alarm' : `${sos.displayName}’s SOS was a false alarm`;
+    case 'resolved':
+      return isMine ? 'Your SOS is resolved' : `${sos.displayName} is safe`;
+    default:
+      return isMine ? 'Your SOS is closed' : `${sos.displayName}’s SOS is closed`;
+  }
+}
+
+/** The data on a tapped notification, if it's about an SOS. */
+export function sosIdFromData(data: unknown): string | null {
+  if (typeof data !== 'object' || data === null || !('sosId' in data)) return null;
+  const value = (data as { sosId?: unknown }).sosId;
+  return typeof value === 'string' ? value : null;
+}
+
+/** Turns a +1 phone number into something tappable. */
+export function telUrl(phone: string): string {
+  return `tel:${phone.replace(/[^\d+]/g, '')}`;
+}

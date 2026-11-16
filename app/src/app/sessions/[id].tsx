@@ -22,6 +22,8 @@ import { YourLocationCard } from '@/features/location/your-location-card';
 import { MAX_PEOPLE, nightActions, personActions, roleLabel } from '@/features/nights/format';
 import { PeopleStrip } from '@/features/nights/people-strip';
 import { endReasonLabel, formatTime, formatWhen } from '@/features/plans/format';
+import { SosButton } from '@/features/sos/sos-button';
+import { useSos } from '@/features/sos/sos-provider';
 import { useFocusLoad } from '@/hooks/use-focus-load';
 import { useTheme } from '@/hooks/use-theme';
 import { api, toApiError, type NightInvite, type SessionParticipant } from '@/services';
@@ -38,6 +40,7 @@ export default function NightScreen() {
   const { height: windowHeight } = useWindowDimensions();
   const [sheetIndex, setSheetIndex] = useState(1);
   const [focus, setFocus] = useState<{ userId: string; at: number } | null>(null);
+  const sos = useSos();
   const sheetRef = useRef<BottomSheet>(null);
 
   const load = useCallback(async () => {
@@ -52,13 +55,15 @@ export default function NightScreen() {
       title: session.plan.title,
       dueAt: me && session.status === 'active' ? me.checkIn.dueAt : null,
     });
-    const [locations, invites, friends, myInvites, campuses] = await Promise.all([
+    const [locations, invites, friends, myInvites, campuses, openSos] = await Promise.all([
       // RLS returns only what you're allowed to see.
       me && session.status === 'active' ? api.location.listShared(id) : Promise.resolve([]),
       me && open ? api.invites.listForNight(id) : Promise.resolve([]),
       me ? api.friends.overview() : Promise.resolve(null),
       me ? Promise.resolve([]) : api.invites.listMine(),
       me ? api.profiles.listCampuses() : Promise.resolve([]),
+      // An SOS must never stop the night from loading.
+      me && session.status === 'active' ? api.sos.listOpen(id).catch(() => []) : Promise.resolve([]),
       // Keep the phone's sharing state in step with what this screen shows.
       refreshSharing(),
     ]);
@@ -67,7 +72,7 @@ export default function NightScreen() {
     );
     const myInvite = myInvites.find((i) => i.sessionId === id) ?? null;
     const campus = campuses.find((c) => c.id === profile?.campus_id) ?? campuses[0] ?? null;
-    return { session, participants, me, locations, invites, linked, myInvite, campus };
+    return { session, participants, me, locations, invites, linked, myInvite, campus, openSos };
   }, [id, user?.id, profile?.campus_id, refreshSharing]);
   const { data, error, loading, reload } = useFocusLoad(load);
 
@@ -117,13 +122,21 @@ export default function NightScreen() {
     );
   }
 
-  const { session, participants, me, locations, invites, linked, myInvite, campus } = data;
+  const { session, participants, me, locations, invites, linked, myInvite, campus, openSos } = data;
   const sessionId = session.id;
   const { plan } = session;
   const myRole = me?.role ?? null;
   const can = nightActions(session.status, myRole);
 
   const pointsByUser = new Map(locations.map((l) => [l.userId, l]));
+  // Someone with an open SOS is on the map even if they weren't sharing.
+  for (const a of openSos) {
+    const shared = pointsByUser.get(a.userId);
+    if (a.location && (!shared || new Date(shared.recordedAt) < new Date(a.location.recordedAt))) {
+      pointsByUser.set(a.userId, { userId: a.userId, ...a.location });
+    }
+  }
+  const mySos = openSos.find((a) => a.userId === user?.id) ?? null;
   const mapPeople: MapPerson[] = participants.flatMap((p) => {
     const point = pointsByUser.get(p.userId);
     return point
@@ -251,6 +264,13 @@ export default function NightScreen() {
   }
 
   function leave() {
+    if (mySos) {
+      Alert.alert('Your SOS is still on', 'Mark yourself safe (or a false alarm) first, so your night knows.', [
+        { text: 'Not now', style: 'cancel' },
+        { text: 'Open my SOS', onPress: () => router.push({ pathname: '/sos/[id]', params: { id: mySos.id } }) },
+      ]);
+      return;
+    }
     const others = participants.filter((p) => p.userId !== user?.id);
     let message =
       session.status === 'active' ? 'You’ll leave this night out. Everyone else stays in.' : 'You’ll be taken off this plan.';
@@ -378,6 +398,17 @@ export default function NightScreen() {
           notice={mapNotice}
           focus={focus}
         />
+        {session.status === 'active' ? (
+          <View style={[styles.sosFloat, { top: headerHeight + Spacing.three }]}>
+            <SosButton
+              size="compact"
+              nightTitle={plan.title}
+              onSend={() =>
+                void sos.send(sessionId).then((sosId) => router.push({ pathname: '/sos/[id]', params: { id: sosId } }))
+              }
+            />
+          </View>
+        ) : null}
         <BottomSheet
           ref={sheetRef}
           index={1}
@@ -391,6 +422,38 @@ export default function NightScreen() {
           accessible={false}>
           <BottomSheetScrollView
             contentContainerStyle={[styles.sheet, { paddingBottom: insets.bottom + Spacing.five }]}>
+            {openSos.map((a) => {
+              const mine = a.userId === user?.id;
+              return (
+                <View
+                  key={`sos-${a.id}`}
+                  style={[styles.missed, { backgroundColor: theme.danger, borderColor: theme.danger }]}>
+                  <View
+                    style={styles.missedHeader}
+                    accessible
+                    accessibilityLabel={`${mine ? 'Your SOS is on' : `${a.displayName} sent an SOS`}. ${
+                      a.responses.length === 0 ? 'No responses yet.' : `${a.responses.length} responded.`
+                    }`}>
+                    <Icon name="sos" size={28} color="onDanger" />
+                    <View style={styles.flex}>
+                      <ThemedText type="heading" themeColor="onDanger">
+                        {mine ? 'Your SOS is on' : `${a.displayName} sent an SOS`}
+                      </ThemedText>
+                      <ThemedText themeColor="onDanger">
+                        {formatAge(a.createdAt)} ·{' '}
+                        {a.responses.length === 0 ? 'no responses yet' : `${a.responses.length} responded`}
+                      </ThemedText>
+                    </View>
+                  </View>
+                  <Button
+                    label={mine ? 'Open my SOS' : 'See where they are and reply'}
+                    variant="secondary"
+                    onPress={() => router.push({ pathname: '/sos/[id]', params: { id: a.id } })}
+                  />
+                </View>
+              );
+            })}
+
             <View style={styles.people}>
               <ThemedText type="smallBold" themeColor="textSecondary" accessibilityRole="header">
                 {participants.length === 1 ? '1 person in' : `${participants.length} people in`}
@@ -605,6 +668,7 @@ export default function NightScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  sosFloat: { position: 'absolute', left: Spacing.three },
   sheet: { paddingHorizontal: Spacing.three, paddingTop: Spacing.two, gap: Spacing.four },
   actions: { gap: Spacing.two },
   people: { gap: Spacing.two },

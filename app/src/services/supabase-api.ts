@@ -15,6 +15,9 @@ import type {
   SessionEndReason,
   SessionStatus,
   SessionWithPlan,
+  SosAlert,
+  SosReply,
+  SosStatus,
 } from './api';
 import type { Database } from './database.types';
 import { toApiError } from './errors';
@@ -409,6 +412,63 @@ export const supabaseApi: Api = {
     },
   },
 
+  sos: {
+    async send({ id, sessionId, fix, batteryLevel, triggeredAt }) {
+      return unwrap(
+        await supabase.rpc('send_sos', {
+          p_id: id,
+          p_session_id: sessionId,
+          p_latitude: fix?.latitude,
+          p_longitude: fix?.longitude,
+          p_accuracy_m: fix?.accuracyM,
+          p_location_at: fix?.recordedAt.toISOString(),
+          p_battery_level: batteryLevel ?? undefined,
+          p_triggered_at: triggeredAt.toISOString(),
+        }),
+      );
+    },
+    async update(id, fix, batteryLevel) {
+      return unwrap(
+        await supabase.rpc('update_sos', {
+          p_id: id,
+          p_latitude: fix.latitude,
+          p_longitude: fix.longitude,
+          p_accuracy_m: fix.accuracyM,
+          p_location_at: fix.recordedAt.toISOString(),
+          p_battery_level: batteryLevel ?? undefined,
+        }),
+      );
+    },
+    async respond(id, reply) {
+      check(await supabase.rpc('respond_to_sos', { p_id: id, p_response: reply }));
+    },
+    async resolve(id, outcome) {
+      check(await supabase.rpc('resolve_sos', { p_id: id, p_outcome: outcome }));
+    },
+    async get(id) {
+      const rows = unwrap(await supabase.from('sos_alerts').select(SOS_COLUMNS).eq('id', id));
+      return (await toSosAlerts(rows))[0] ?? null;
+    },
+    async listOpen(sessionId) {
+      const rows = unwrap(
+        await supabase
+          .from('sos_alerts')
+          .select(SOS_COLUMNS)
+          .eq('session_id', sessionId)
+          .eq('status', 'active')
+          .order('created_at'),
+      );
+      return toSosAlerts(rows);
+    },
+    async listMineOpen() {
+      const userId = await requireUserId();
+      const rows = unwrap(
+        await supabase.from('sos_alerts').select(SOS_COLUMNS).eq('user_id', userId).eq('status', 'active'),
+      );
+      return toSosAlerts(rows);
+    },
+  },
+
   location: {
     async setSharing(sessionId, state) {
       return toSharingState(
@@ -488,6 +548,68 @@ function toRole(value: string): NightRole {
 }
 
 /** Display names for the people you're allowed to see (RLS filters the rest). */
+const SOS_COLUMNS =
+  'id, session_id, user_id, status, latitude, longitude, accuracy_m, location_at, battery_level, created_at, resolved_at, resolved_by';
+
+type SosRow = Pick<
+  Database['public']['Tables']['sos_alerts']['Row'],
+  | 'id'
+  | 'session_id'
+  | 'user_id'
+  | 'status'
+  | 'latitude'
+  | 'longitude'
+  | 'accuracy_m'
+  | 'location_at'
+  | 'battery_level'
+  | 'created_at'
+  | 'resolved_at'
+  | 'resolved_by'
+>;
+
+const SOS_STATUSES: readonly SosStatus[] = ['active', 'resolved', 'false_alarm', 'closed'];
+const SOS_REPLIES: readonly SosReply[] = ['on_my_way', 'calling', 'called_911'];
+
+function toSosStatus(value: string): SosStatus {
+  return SOS_STATUSES.find((s) => s === value) ?? 'closed';
+}
+
+async function toSosAlerts(rows: SosRow[]): Promise<SosAlert[]> {
+  if (rows.length === 0) return [];
+  const replies = unwrap(
+    await supabase
+      .from('sos_responses')
+      .select('sos_id, user_id, response, updated_at')
+      .in(
+        'sos_id',
+        rows.map((r) => r.id),
+      )
+      .order('updated_at'),
+  );
+  const names = await namesFor([...rows.map((r) => r.user_id), ...replies.map((r) => r.user_id)]);
+  return rows.map((r) => ({
+    id: r.id,
+    sessionId: r.session_id,
+    userId: r.user_id,
+    displayName: names.get(r.user_id) ?? 'Someone',
+    status: toSosStatus(r.status),
+    location:
+      r.latitude !== null && r.longitude !== null && r.location_at !== null
+        ? { latitude: r.latitude, longitude: r.longitude, accuracyM: r.accuracy_m, recordedAt: r.location_at }
+        : null,
+    batteryLevel: r.battery_level,
+    createdAt: r.created_at,
+    resolvedAt: r.resolved_at,
+    resolvedBy: r.resolved_by,
+    responses: replies.flatMap((x) => {
+      const response = SOS_REPLIES.find((v) => v === x.response);
+      return x.sos_id === r.id && response
+        ? [{ userId: x.user_id, displayName: names.get(x.user_id) ?? 'Someone', response, updatedAt: x.updated_at }]
+        : [];
+    }),
+  }));
+}
+
 async function namesFor(userIds: string[]): Promise<Map<string, string>> {
   const ids = [...new Set(userIds)];
   if (ids.length === 0) return new Map();

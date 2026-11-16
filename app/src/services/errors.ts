@@ -31,6 +31,11 @@ const MESSAGES: Record<string, string> = {
   not_in_session: 'Join tonight first, then you can share your location.',
   not_sharing: 'Location sharing is off for you right now.',
   invalid_location: 'Your phone’s location looked off, so it wasn’t sent.',
+  own_sos: 'That’s your own SOS. Mark yourself safe when you are.',
+  sos_not_active: 'This SOS is already over.',
+  invalid_response: 'Pick one of the replies.',
+  invalid_outcome: 'Pick “I’m safe” or “False alarm”.',
+  invalid_sos: 'Something went wrong with that SOS. Call for help directly.',
   session_not_cancelable: 'This night already started, so it can’t be canceled. The host can end it instead.',
 };
 
