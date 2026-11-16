@@ -118,10 +118,11 @@ Goal: resolve open decisions and start everything with external wait times.
 
 ## M5 — Emergency Contacts
 
-- [ ] **[server]** `emergency_contacts` with status (pending / confirmed / opted_out)
-- [ ] **[server]** Consent SMS via Twilio; inbound webhook handles YES and STOP (honored immediately)
+- [x] **[server]** `emergency_contacts` with status (pending / confirmed / opted_out), up to 5 per person
+- [x] **[server]** Consent text + YES / STOP / START / HELP handling (STOP honored immediately, for every user) — demo inbox for now (2026-11-18)
+- [ ] **[server]** Real sending via Twilio + inbound webhook (needs an upgraded, registered Twilio number)
 - [ ] **[server]** Twilio webhook signature validation; Zod input validation
-- [ ] **[server]** Opt-in setting (default off) for texting contacts on missed check-ins
+- [x] **[server]** Opt-in setting (default off) for texting contacts on missed check-ins
 - [ ] **[ios]** Add/remove contact, see confirmation status
 - [ ] Phone numbers never in plain-text logs
 
@@ -151,10 +152,10 @@ Goal: resolve open decisions and start everything with external wait times.
 
 ## M7 — Emergency Contact Tracking Page
 
-- [ ] **[server]** Unique, expiring tokens per SOS per contact
+- [x] **[server]** Unique, expiring tokens per SOS per contact (24 h; `tracking_info` RPC, no sign-in)
 - [ ] **[web]** Small static page: live location, last updated time, responder statuses
 - [ ] Stops updating when SOS resolves; shows "marked themselves safe"
-- [ ] Expired/invalid tokens show nothing sensitive
+- [x] Expired/invalid tokens show nothing sensitive
 - [ ] Tests for token expiry and revocation
 
 **Exit criteria:** link works on a phone browser without login and goes dead after resolution/expiry.
