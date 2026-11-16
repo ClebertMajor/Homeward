@@ -1,4 +1,4 @@
-// "Check-ins" card on the night screen: "I'm OK", countdown, snooze, reminders, opt-out,
+// "Check-ins" card on the night screen: countdown, "I'm OK" and snooze (once due), reminders, opt-out,
 // and (for hosts/co-hosts) the interval.
 import { useEffect, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
@@ -88,7 +88,8 @@ export function CheckInCard({ sessionId, title, state, canSetInterval, intervalM
         </View>
       </View>
 
-      {state.enabled && state.dueAt ? (
+      {/* "I'm OK" and snooze appear only once a check-in is due (5 minutes before, or late). */}
+      {state.enabled && state.dueAt && urgent ? (
         <Button
           label="I’m OK"
           icon="checkmark"
@@ -97,7 +98,7 @@ export function CheckInCard({ sessionId, title, state, canSetInterval, intervalM
           accessibilityHint="Checks you in and resets your timer"
         />
       ) : null}
-      {canSnooze(state) ? (
+      {canSnooze(state) && urgent ? (
         <Button
           label={`Snooze ${SNOOZE_MINUTES} min (once tonight)`}
           icon="zzz"
