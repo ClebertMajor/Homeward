@@ -1,11 +1,14 @@
 // "Your location" card on the session screen: state, who can see you, and controls.
+// While sharing (and nothing's wrong) it's a slim bar: who can see you + one-tap Stop
+// (CLAUDE.md: always show who can see you; stop sharing stays one tap). Tap it for the
+// full card with Pause.
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
-import { Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing, TapTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { LocationSharingState } from '@/services';
 
@@ -26,6 +29,7 @@ export function YourLocationCard({ sessionId, state, viewerNames, onChanged }: P
   const theme = useTheme();
   const sharing = useLocationSharing();
   const [busy, setBusy] = useState<'start' | 'pause' | 'stop' | null>(null);
+  const [expanded, setExpanded] = useState(false);
 
   // The phone's own view wins right after a tap, before the screen reloads.
   const phoneSharing = sharing.sharingSessionIds.includes(sessionId);
@@ -73,6 +77,35 @@ export function YourLocationCard({ sessionId, state, viewerNames, onChanged }: P
     }
   })();
 
+  if (effective === 'sharing' && !expanded && !sharing.problem) {
+    return (
+      <View style={[styles.bar, { backgroundColor: theme.surface }]}>
+        <Pressable
+          onPress={() => setExpanded(true)}
+          accessibilityRole="button"
+          accessibilityLabel={`You’re sharing your location. ${whoCanSeeYou(viewerNames)}`}
+          accessibilityHint="Shows more, including pause"
+          style={styles.barText}>
+          <Icon name="location.fill" size={20} color="success" />
+          <ThemedText type="smallBold" numberOfLines={2} style={styles.flex}>
+            {whoCanSeeYou(viewerNames)}
+          </ThemedText>
+        </Pressable>
+        <Pressable
+          onPress={() => void act('stop', () => sharing.stop(sessionId))}
+          disabled={busy === 'stop'}
+          accessibilityRole="button"
+          accessibilityLabel="Stop sharing"
+          hitSlop={8}
+          style={({ pressed }) => [styles.stop, { backgroundColor: theme.surfaceRaised, opacity: pressed || busy === 'stop' ? 0.6 : 1 }]}>
+          <ThemedText type="smallBold" themeColor="dangerText">
+            Stop
+          </ThemedText>
+        </Pressable>
+      </View>
+    );
+  }
+
   return (
     <View style={[styles.card, { backgroundColor: theme.surface }]}>
       <View style={styles.header} accessible accessibilityLabel={[content.title, ...content.lines].join('. ')}>
@@ -114,6 +147,9 @@ export function YourLocationCard({ sessionId, state, viewerNames, onChanged }: P
           accessibilityHint="Only people who joined tonight can see it"
         />
       )}
+      {effective === 'sharing' && expanded ? (
+        <Button label="Show less" variant="secondary" onPress={() => setExpanded(false)} />
+      ) : null}
       {effective === 'paused' ? (
         <Button
           label="Turn sharing off"
@@ -131,4 +167,17 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', gap: Spacing.three, alignItems: 'flex-start' },
   text: { flex: 1, gap: Spacing.one },
   actions: { gap: Spacing.two },
+  bar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    paddingLeft: Spacing.three,
+    paddingRight: Spacing.two,
+    paddingVertical: Spacing.two,
+    borderRadius: Radius.lg,
+    minHeight: TapTarget,
+  },
+  barText: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: TapTarget - 16 },
+  flex: { flex: 1 },
+  stop: { minHeight: TapTarget - 16, paddingHorizontal: Spacing.three, borderRadius: Radius.pill, justifyContent: 'center' },
 });

@@ -84,11 +84,17 @@ export type CheckInState = {
   stage: CheckInStage;
 };
 
+export type TravelMode = 'walk' | 'uber' | 'lyft' | 'ride';
+
+/** Someone on their way home: how, and about when. stage 1 = reminded at the ETA, 2 = the night was told. */
+export type HeadingHome = { since: string; eta: string; travel: TravelMode; stage: 0 | 1 | 2 };
+
 export type SessionParticipant = Person & {
   role: NightRole;
   joinedAt: string;
   locationSharing: LocationSharingState;
   checkIn: CheckInState;
+  headingHome: HeadingHome | null;
 };
 
 export interface SessionsApi {
@@ -101,6 +107,12 @@ export interface SessionsApi {
   create(input: { title: string; placeName: string | null; startsAt: Date; expectedEndAt: Date }): Promise<Session>;
   start(sessionId: string): Promise<Session>;
   leave(sessionId: string): Promise<void>;
+  /** "I'm heading home": tells the night how and about when. You stay in until arrivedHome. Returns the ETA. */
+  startHeadingHome(sessionId: string, travel: TravelMode, eta: Date): Promise<Date>;
+  /** "Not yet": back to normal; check-ins restart. */
+  cancelHeadingHome(sessionId: string): Promise<void>;
+  /** "I'm home": tells the night, then leaves it. */
+  arrivedHome(sessionId: string): Promise<void>;
   /** Host/co-host: ends it for everyone. */
   end(sessionId: string): Promise<void>;
   /** Host/co-host, before it starts. */

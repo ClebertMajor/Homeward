@@ -197,14 +197,14 @@ isOneToOne: true
                   ]
                 },"session_participants": {
                   Row: {
-                    "check_in_due_at": string | null,"check_in_snooze_used": boolean,"check_in_stage": number,"check_ins_enabled": boolean,"joined_at": string,"last_checked_in_at": string | null,"left_at": string | null,"left_reason": string | null,"location_sharing": string,"location_sharing_changed_at": string | null,"role": string,"session_id": string,"user_id": string
+                    "check_in_due_at": string | null,"check_in_snooze_used": boolean,"check_in_stage": number,"check_ins_enabled": boolean,"heading_home_at": string | null,"home_eta": string | null,"home_stage": number,"home_travel": string | null,"joined_at": string,"last_checked_in_at": string | null,"left_at": string | null,"left_reason": string | null,"location_sharing": string,"location_sharing_changed_at": string | null,"role": string,"session_id": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "check_in_due_at"?: string | null,"check_in_snooze_used"?: boolean,"check_in_stage"?: number,"check_ins_enabled"?: boolean,"joined_at"?: string,"last_checked_in_at"?: string | null,"left_at"?: string | null,"left_reason"?: string | null,"location_sharing"?: string,"location_sharing_changed_at"?: string | null,"role"?: string,"session_id": string,"user_id": string
+                    "check_in_due_at"?: string | null,"check_in_snooze_used"?: boolean,"check_in_stage"?: number,"check_ins_enabled"?: boolean,"heading_home_at"?: string | null,"home_eta"?: string | null,"home_stage"?: number,"home_travel"?: string | null,"joined_at"?: string,"last_checked_in_at"?: string | null,"left_at"?: string | null,"left_reason"?: string | null,"location_sharing"?: string,"location_sharing_changed_at"?: string | null,"role"?: string,"session_id": string,"user_id": string
                   }
                   Update: {
-                    "check_in_due_at"?: string | null,"check_in_snooze_used"?: boolean,"check_in_stage"?: number,"check_ins_enabled"?: boolean,"joined_at"?: string,"last_checked_in_at"?: string | null,"left_at"?: string | null,"left_reason"?: string | null,"location_sharing"?: string,"location_sharing_changed_at"?: string | null,"role"?: string,"session_id"?: string,"user_id"?: string
+                    "check_in_due_at"?: string | null,"check_in_snooze_used"?: boolean,"check_in_stage"?: number,"check_ins_enabled"?: boolean,"heading_home_at"?: string | null,"home_eta"?: string | null,"home_stage"?: number,"home_travel"?: string | null,"joined_at"?: string,"last_checked_in_at"?: string | null,"left_at"?: string | null,"left_reason"?: string | null,"location_sharing"?: string,"location_sharing_changed_at"?: string | null,"role"?: string,"session_id"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -319,6 +319,12 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"arrived_home":
+{ Args: { "p_session_id": string }; Returns: undefined
+                           },
+"cancel_heading_home":
+{ Args: { "p_session_id": string }; Returns: undefined
+                           },
 "cancel_invite":
 { Args: { "p_invite_id": string }; Returns: undefined
                            },
@@ -457,6 +463,9 @@ isOneToOne: false
                            },
 "snooze_check_in":
 { Args: { "p_session_id": string }; Returns: string
+                           },
+"start_heading_home":
+{ Args: { "p_eta": string,"p_session_id": string,"p_travel": string }; Returns: string
                            },
 "start_session":
 { Args: { "p_session_id": string }; Returns: {

@@ -77,6 +77,10 @@ export default function HomeScreen() {
     </>
   );
   const empty = data && data.nights.length === 0 && data.invites.length === 0;
+  // Who can see you, by night (you can only share in a live night you're in).
+  const sharingNights = (data?.nights ?? []).filter((n) => sharing.sharingSessionIds.includes(n.id));
+  const sharingWith =
+    sharingNights.length > 0 ? `people in ${sharingNights.map((n) => n.plan.title).join(', ')}` : 'people in tonight’s night out';
 
   return (
     <>
@@ -126,22 +130,27 @@ export default function HomeScreen() {
         {profile ? <ThemedText themeColor="textSecondary">Hey {profile.display_name}.</ThemedText> : null}
 
         {sharing.sharingSessionIds.length > 0 ? (
-          <View style={[styles.card, { backgroundColor: theme.surface }]}>
+          // Slim bar: who can see you + one-tap stop (CLAUDE.md misuse rules).
+          <View style={[styles.sharingBar, { backgroundColor: theme.surface }]}>
             <View
-              style={styles.cardHeader}
+              style={styles.sharingText}
               accessible
-              accessibilityLabel="You’re sharing your location with people in tonight’s night out.">
-              <Icon name="location.fill" color="success" />
-              <ThemedText type="defaultBold" style={styles.flex}>
-                You’re sharing your location with people in tonight’s night out.
+              accessibilityLabel={`You’re sharing your location with ${sharingWith}.`}>
+              <Icon name="location.fill" size={20} color="success" />
+              <ThemedText type="smallBold" numberOfLines={2} style={styles.flex}>
+                Sharing your location with {sharingWith}
               </ThemedText>
             </View>
-            <Button
-              label="Stop sharing with everyone"
-              icon="location.slash.fill"
-              variant="dangerQuiet"
+            <Pressable
               onPress={() => void sharing.stopEverywhere()}
-            />
+              accessibilityRole="button"
+              accessibilityLabel="Stop sharing with everyone"
+              hitSlop={8}
+              style={({ pressed }) => [styles.stopPill, { backgroundColor: theme.surfaceRaised, opacity: pressed ? 0.6 : 1 }]}>
+              <ThemedText type="smallBold" themeColor="dangerText">
+                Stop
+              </ThemedText>
+            </Pressable>
           </View>
         ) : null}
 
@@ -220,6 +229,18 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   headerButtons: { flexDirection: 'row', gap: Spacing.two },
+  sharingBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    paddingLeft: Spacing.three,
+    paddingRight: Spacing.two,
+    paddingVertical: Spacing.two,
+    borderRadius: Radius.lg,
+    minHeight: TapTarget,
+  },
+  sharingText: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  stopPill: { minHeight: TapTarget - 16, paddingHorizontal: Spacing.three, borderRadius: Radius.pill, justifyContent: 'center' },
   sosPill: { minHeight: TapTarget - 16, paddingHorizontal: Spacing.three, borderRadius: Radius.pill, alignItems: 'center', justifyContent: 'center' },
   headerButton: { minWidth: TapTarget - 12, minHeight: TapTarget - 12, alignItems: 'center', justifyContent: 'center' },
   badge: { position: 'absolute', top: 4, right: 2, width: 10, height: 10, borderRadius: 5 },
