@@ -292,6 +292,67 @@ export interface SosApi {
   listMineOpen(): Promise<SosAlert[]>;
 }
 
+// ---------------------------------------------------------------------------
+// Emergency contacts and texts (demo inbox until Twilio is set up)
+// ---------------------------------------------------------------------------
+
+export type ContactStatus = 'pending' | 'confirmed' | 'opted_out';
+
+export type EmergencyContact = {
+  id: string;
+  name: string;
+  /** E.164, e.g. +12255550101. */
+  phone: string;
+  status: ContactStatus;
+  consentSentAt: string | null;
+  confirmedAt: string | null;
+  createdAt: string;
+};
+
+export type SmsMessage = {
+  id: string;
+  contactId: string | null;
+  direction: 'outbound' | 'inbound';
+  kind: string;
+  body: string;
+  /** Tracking link in an SOS text. */
+  linkToken: string | null;
+  createdAt: string;
+};
+
+/** 'demo': texts show in the in-app demo inbox; 'twilio': real texts. */
+export type SmsMode = 'demo' | 'twilio';
+
+export interface ContactsApi {
+  list(): Promise<EmergencyContact[]>;
+  /** Sends them a consent text. Throws contact_exists / too_many_contacts / invalid_phone. */
+  add(name: string, phone: string): Promise<EmergencyContact>;
+  remove(id: string): Promise<void>;
+  /** Pending only, at most every 10 minutes. */
+  resendConsent(id: string): Promise<void>;
+  setMissedCheckInTexts(enabled: boolean): Promise<void>;
+  smsMode(): Promise<SmsMode>;
+  /** Texts to and from one of your contacts, oldest first. */
+  messages(contactId: string): Promise<SmsMessage[]>;
+  /** Demo only: play your contact's reply (YES / STOP / START / HELP). */
+  demoReply(contactId: string, body: string): Promise<string>;
+}
+
+export type TrackingInfo = {
+  name: string;
+  status: SosStatus;
+  sentAt: string;
+  resolvedAt: string | null;
+  location: { latitude: number; longitude: number; accuracyM: number | null; recordedAt: string } | null;
+  batteryLevel: number | null;
+  responses: { name: string; response: SosReply; at: string }[];
+};
+
+export interface TrackingApi {
+  /** What an SOS tracking link shows (no sign-in). Null if the link is unknown or expired. */
+  info(token: string): Promise<TrackingInfo | null>;
+}
+
 export interface Api {
   auth: AuthApi;
   profiles: ProfileApi;
@@ -302,4 +363,6 @@ export interface Api {
   friends: FriendsApi;
   location: LocationApi;
   sos: SosApi;
+  contacts: ContactsApi;
+  tracking: TrackingApi;
 }

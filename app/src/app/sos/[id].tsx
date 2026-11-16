@@ -38,13 +38,16 @@ export default function SosScreen() {
   const load = useCallback(async () => {
     const [alert, campuses] = await Promise.all([api.sos.get(id), api.profiles.listCampuses()]);
     const campus = campuses.find((c) => c.id === profile?.campus_id) ?? campuses[0] ?? null;
-    if (!alert) return { alert: null, campus, night: null, participants: [] };
-    const [night, participants] = await Promise.all([
+    if (!alert) return { alert: null, campus, night: null, participants: [], texted: [] };
+    const [night, participants, contacts] = await Promise.all([
       api.sessions.get(alert.sessionId),
       api.sessions.listParticipants(alert.sessionId).catch(() => []),
+      // Your own SOS: which emergency contacts got the text (confirmed ones only).
+      alert.userId === user?.id ? api.contacts.list().catch(() => []) : Promise.resolve([]),
     ]);
-    return { alert, campus, night, participants };
-  }, [id, profile?.campus_id]);
+    const texted = contacts.filter((c) => c.status === 'confirmed').map((c) => c.name);
+    return { alert, campus, night, participants, texted };
+  }, [id, profile?.campus_id, user?.id]);
   const { data, error, reload } = useFocusLoad(load);
 
   // Reload as soon as it reaches the server, and every 10 s while it's open.
@@ -153,6 +156,13 @@ export default function SosScreen() {
                 }.`
               : ''}
         </ThemedText>
+        {isOpen && isMine ? (
+          <ThemedText themeColor="textSecondary">
+            {data.texted.length > 0
+              ? `Texted your emergency contacts: ${data.texted.join(', ')}.`
+              : 'You have no confirmed emergency contacts, so only your night was told.'}
+          </ThemedText>
+        ) : null}
       </View>
 
       {isOpen && alert.location ? (

@@ -15,9 +15,12 @@ import type {
   SessionEndReason,
   SessionStatus,
   SessionWithPlan,
+  ContactStatus,
+  SmsMode,
   SosAlert,
   SosReply,
   SosStatus,
+  TrackingInfo,
 } from './api';
 import type { Database } from './database.types';
 import { toApiError } from './errors';
@@ -469,6 +472,61 @@ export const supabaseApi: Api = {
     },
   },
 
+  contacts: {
+    async list() {
+      const rows = unwrap(
+        await supabase
+          .from('emergency_contacts')
+          .select('id, name, phone, status, consent_sent_at, confirmed_at, created_at')
+          .order('created_at'),
+      );
+      return rows.map(toContact);
+    },
+    async add(name, phone) {
+      return toContact(unwrap(await supabase.rpc('add_emergency_contact', { p_name: name, p_phone: phone })));
+    },
+    async remove(id) {
+      check(await supabase.rpc('remove_emergency_contact', { p_id: id }));
+    },
+    async resendConsent(id) {
+      check(await supabase.rpc('resend_contact_consent', { p_id: id }));
+    },
+    async setMissedCheckInTexts(enabled) {
+      check(await supabase.rpc('set_missed_check_in_texts', { p_enabled: enabled }));
+    },
+    async smsMode(): Promise<SmsMode> {
+      return unwrap(await supabase.rpc('sms_mode')) === 'twilio' ? 'twilio' : 'demo';
+    },
+    async messages(contactId) {
+      const rows = unwrap(
+        await supabase
+          .from('sms_messages')
+          .select('id, contact_id, direction, kind, body, link_token, created_at')
+          .eq('contact_id', contactId)
+          .order('created_at'),
+      );
+      return rows.map((r) => ({
+        id: r.id,
+        contactId: r.contact_id,
+        direction: r.direction === 'inbound' ? ('inbound' as const) : ('outbound' as const),
+        kind: r.kind,
+        body: r.body,
+        linkToken: r.link_token,
+        createdAt: r.created_at,
+      }));
+    },
+    async demoReply(contactId, body) {
+      return unwrap(await supabase.rpc('demo_contact_reply', { p_contact_id: contactId, p_body: body }));
+    },
+  },
+
+  tracking: {
+    async info(token) {
+      const raw: unknown = unwrapMaybe(await supabase.rpc('tracking_info', { p_token: token }));
+      return toTrackingInfo(raw);
+    },
+  },
+
   location: {
     async setSharing(sessionId, state) {
       return toSharingState(
@@ -608,6 +666,66 @@ async function toSosAlerts(rows: SosRow[]): Promise<SosAlert[]> {
         : [];
     }),
   }));
+}
+
+const CONTACT_STATUSES: readonly ContactStatus[] = ['pending', 'confirmed', 'opted_out'];
+
+function toContact(r: {
+  id: string;
+  name: string;
+  phone: string;
+  status: string;
+  consent_sent_at: string | null;
+  confirmed_at: string | null;
+  created_at: string;
+}) {
+  return {
+    id: r.id,
+    name: r.name,
+    phone: r.phone,
+    status: CONTACT_STATUSES.find((s) => s === r.status) ?? 'pending',
+    consentSentAt: r.consent_sent_at,
+    confirmedAt: r.confirmed_at,
+    createdAt: r.created_at,
+  };
+}
+
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+/** Checks the shape of tracking_info's JSON (it comes from a no-sign-in link). */
+export function toTrackingInfo(raw: unknown): TrackingInfo | null {
+  if (!isRecord(raw) || typeof raw.name !== 'string' || typeof raw.sentAt !== 'string') return null;
+  const loc = raw.location;
+  const location =
+    isRecord(loc) &&
+    typeof loc.latitude === 'number' &&
+    typeof loc.longitude === 'number' &&
+    typeof loc.recordedAt === 'string'
+      ? {
+          latitude: loc.latitude,
+          longitude: loc.longitude,
+          accuracyM: typeof loc.accuracyM === 'number' ? loc.accuracyM : null,
+          recordedAt: loc.recordedAt,
+        }
+      : null;
+  const responses = Array.isArray(raw.responses)
+    ? raw.responses.flatMap((r: unknown) => {
+        if (!isRecord(r) || typeof r.name !== 'string' || typeof r.at !== 'string') return [];
+        const response = SOS_REPLIES.find((v) => v === r.response);
+        return response ? [{ name: r.name, response, at: r.at }] : [];
+      })
+    : [];
+  return {
+    name: raw.name,
+    status: toSosStatus(typeof raw.status === 'string' ? raw.status : 'closed'),
+    sentAt: raw.sentAt,
+    resolvedAt: typeof raw.resolvedAt === 'string' ? raw.resolvedAt : null,
+    location,
+    batteryLevel: typeof raw.batteryLevel === 'number' ? raw.batteryLevel : null,
+    responses,
+  };
 }
 
 async function namesFor(userIds: string[]): Promise<Map<string, string>> {

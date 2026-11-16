@@ -91,6 +91,10 @@ export default function SettingsScreen() {
         <Button label="Save changes" onPress={save} busy={busy === 'save'} disabled={!dirty} />
       </View>
 
+      <Section title="Safety" footer="Who gets a text with your location if you send an SOS.">
+        <Row title="Emergency contacts" icon="person.crop.circle.badge.exclamationmark" onPress={() => router.push('/contacts')} />
+      </Section>
+
       <Section
         title="Location"
         footer={

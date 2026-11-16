@@ -36,6 +36,12 @@ const MESSAGES: Record<string, string> = {
   invalid_response: 'Pick one of the replies.',
   invalid_outcome: 'Pick “I’m safe” or “False alarm”.',
   invalid_sos: 'Something went wrong with that SOS. Call for help directly.',
+  invalid_phone: 'Enter a US mobile number with area code, like (225) 555-0123.',
+  invalid_contact_name: 'Add their name (up to 40 characters).',
+  too_many_contacts: 'You can have up to 5 emergency contacts.',
+  contact_exists: 'That number is already one of your contacts.',
+  contact_not_pending: 'They already answered, so there’s nothing to resend.',
+  consent_sent_recently: 'You just sent them a text. Give them a few minutes before sending another.',
   session_not_cancelable: 'This night already started, so it can’t be canceled. The host can end it instead.',
 };
 
