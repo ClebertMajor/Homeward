@@ -91,8 +91,9 @@ export default function SettingsScreen() {
         <Button label="Save changes" onPress={save} busy={busy === 'save'} disabled={!dirty} />
       </View>
 
-      <Section title="Safety" footer="Who gets a text with your location if you send an SOS.">
+      <Section title="Safety" footer="Emergency contacts get a text with your location if you send an SOS. Your Home fills in Uber and Lyft; only you can see it.">
         <Row title="Emergency contacts" icon="person.crop.circle.badge.exclamationmark" onPress={() => router.push('/contacts')} />
+        <Row title="Home" subtitle="For “Get home” ride links" icon="house" onPress={() => router.push('/home-place')} />
       </Section>
 
       <Section

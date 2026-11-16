@@ -14,6 +14,7 @@ import { useLocationSharing } from '@/features/location/location-sharing-provide
 import { isManager, peopleCountLabel, roleLabel } from '@/features/nights/format';
 import { formatTime, formatWhen } from '@/features/plans/format';
 import { useFocusLoad } from '@/hooks/use-focus-load';
+import { GetHomeButton } from '@/features/rides/get-home-button';
 import { useTheme } from '@/hooks/use-theme';
 import { api, type InviteForMe, type NightSummary } from '@/services';
 
@@ -72,6 +73,7 @@ export default function HomeScreen() {
     <>
       <Button label="Plan a night out" icon="moon.stars.fill" onPress={() => router.push('/plans/new')} />
       <Button label="Join with a code" icon="ticket" variant="secondary" onPress={() => router.push('/join')} />
+      {data?.nights.some((n) => n.status === 'active') ? <GetHomeButton /> : null}
     </>
   );
   const empty = data && data.nights.length === 0 && data.invites.length === 0;

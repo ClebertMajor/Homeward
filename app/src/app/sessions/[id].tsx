@@ -22,6 +22,7 @@ import { YourLocationCard } from '@/features/location/your-location-card';
 import { MAX_PEOPLE, nightActions, personActions, roleLabel } from '@/features/nights/format';
 import { PeopleStrip } from '@/features/nights/people-strip';
 import { endReasonLabel, formatTime, formatWhen } from '@/features/plans/format';
+import { GetHomeButton } from '@/features/rides/get-home-button';
 import { SosButton } from '@/features/sos/sos-button';
 import { useSos } from '@/features/sos/sos-provider';
 import { useFocusLoad } from '@/hooks/use-focus-load';
@@ -568,6 +569,7 @@ export default function NightScreen() {
                     busy={busy === 'leave'}
                   />
                 ) : null}
+                {session.status === 'active' ? <GetHomeButton /> : null}
               </View>
             ) : null}
 

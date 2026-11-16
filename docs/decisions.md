@@ -2,6 +2,23 @@
 
 Newest first. One entry per decision: what, why, date.
 
+## 2026-11-19 — Ride links home (M9)
+- **Uber** (checked in developer.uber.com/docs/deep-linking): app link
+  `uber://?action=setPickup&pickup=my_location&dropoff[latitude]=…&dropoff[longitude]=…&dropoff[nickname]=…`;
+  web fallback `https://m.uber.com/looking?drop[0]=<JSON {latitude, longitude, addressLine1}>`.
+  Uber's examples include a `client_id`; we don't have one (no Uber developer account), so
+  the web fallback needs a device check.
+- **Lyft**: `https://lyft.com/ride?id=lyft&destination[latitude]=…&destination[longitude]=…`
+  (opens the app if installed, else ride.lyft.com). **Not verified against live docs**:
+  developer.lyft.com didn't resolve and archives were unreachable on 2026-11-19; the format
+  is from the search-indexed copy of Lyft's "Universal Links" page. Confirm on a device.
+- **Expo Go workaround:** `canOpenURL` needs `LSApplicationQueriesSchemes`, which Expo Go
+  doesn't have, so the app tries the Uber app link and falls back to the web link if that
+  fails. The schemes are in `app.config.ts` for the real build.
+- **Saved Home** lives in its own table (`home_places`), not `profiles`, because friends can
+  read profiles. Only you can read it; deleted with your account. Links carry only Home's
+  coordinates and name (plus your current spot as pickup, if location is already allowed).
+
 ## 2026-11-18 — Emergency contacts with a demo inbox (no Twilio yet)
 Twilio trials can't text US phones without an upgraded, registered (A2P 10DLC) number, so
 texting starts in **demo mode**:

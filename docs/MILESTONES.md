@@ -176,10 +176,10 @@ Goal: resolve open decisions and start everything with external wait times.
 
 ## M9 — Ride Deep Links
 
-- [ ] **Verify current Uber and Lyft link formats in official developer docs first**
-- [ ] **[ios]** Saved Home address (dorm-friendly: building/name + coordinates)
-- [ ] **[ios]** `LSApplicationQueriesSchemes` entries; web fallback when apps aren't installed
-- [ ] **[ios]** "Get home" button on session and post-SOS screens
+- [x] **Verify current Uber and Lyft link formats in official developer docs first** (Uber verified; Lyft's site was offline, format from its indexed docs: confirm on device)
+- [x] **[ios]** Saved Home address (dorm-friendly: building/name + coordinates; private table)
+- [x] **[ios]** `LSApplicationQueriesSchemes` entries; web fallback when apps aren't installed (Expo Go: try the app link, then web)
+- [x] **[ios]** "Get home" button on session and post-SOS screens (and Home during a live night)
 
 **Exit criteria:** destination prefilled in both apps and in web fallback.
 **[device]** with Uber/Lyft installed and not installed.

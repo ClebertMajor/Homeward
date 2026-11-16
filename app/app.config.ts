@@ -43,5 +43,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     bundleIdentifier: IOS_BUNDLE_ID,
     deploymentTarget: '18.0',
     supportsTablet: false,
+    infoPlist: {
+      ...config.ios?.infoPlist,
+      // Lets a real build check whether Uber/Lyft are installed (Expo Go ignores this;
+      // the app tries the link and falls back to the website instead).
+      LSApplicationQueriesSchemes: ['uber', 'lyft'],
+    },
   },
 });

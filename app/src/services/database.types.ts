@@ -47,6 +47,20 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"home_places": {
+                  Row: {
+                    "latitude": number,"longitude": number,"name": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "latitude": number,"longitude": number,"name": string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "latitude"?: number,"longitude"?: number,"name"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"notifications": {
                   Row: {
                     "created_at": string,"delivered_at": string | null,"due_at": string,"id": string,"kind": string,"push_attempts": number,"push_last_error": string | null,"push_request_id": number | null,"push_sent_at": string | null,"push_tokens": (string)[] | null,"recipient_id": string,"session_id": string,"sos_id": string | null,"subject_id": string
@@ -314,6 +328,9 @@ isOneToOne: false
 "check_in":
 { Args: { "p_session_id": string }; Returns: string
                            },
+"clear_home":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "complete_signup":
 { Args: { "p_birth_date": string,"p_campus_id": string,"p_display_name": string }; Returns: {
               "age_confirmed_at": string,
@@ -412,6 +429,20 @@ isOneToOne: false
 "set_check_ins_enabled":
 { Args: { "p_enabled": boolean,"p_session_id": string }; Returns: undefined
                            },
+"set_home":
+{ Args: { "p_latitude": number,"p_longitude": number,"p_name": string }; Returns: {
+              "latitude": number,
+"longitude": number,
+"name": string,
+"updated_at": string,
+"user_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "home_places"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "set_location_sharing":
 { Args: { "p_session_id": string,"p_state": string }; Returns: string
                            },
