@@ -35,14 +35,14 @@ export type Database = {
                   ]
                 },"notifications": {
                   Row: {
-                    "created_at": string,"delivered_at": string | null,"due_at": string,"id": string,"kind": string,"recipient_id": string,"session_id": string,"subject_id": string
+                    "created_at": string,"delivered_at": string | null,"due_at": string,"id": string,"kind": string,"push_attempts": number,"push_last_error": string | null,"push_request_id": number | null,"push_sent_at": string | null,"push_tokens": (string)[] | null,"recipient_id": string,"session_id": string,"subject_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"delivered_at"?: string | null,"due_at": string,"id"?: string,"kind": string,"recipient_id": string,"session_id": string,"subject_id": string
+                    "created_at"?: string,"delivered_at"?: string | null,"due_at": string,"id"?: string,"kind": string,"push_attempts"?: number,"push_last_error"?: string | null,"push_request_id"?: number | null,"push_sent_at"?: string | null,"push_tokens"?: (string)[] | null,"recipient_id": string,"session_id": string,"subject_id": string
                   }
                   Update: {
-                    "created_at"?: string,"delivered_at"?: string | null,"due_at"?: string,"id"?: string,"kind"?: string,"recipient_id"?: string,"session_id"?: string,"subject_id"?: string
+                    "created_at"?: string,"delivered_at"?: string | null,"due_at"?: string,"id"?: string,"kind"?: string,"push_attempts"?: number,"push_last_error"?: string | null,"push_request_id"?: number | null,"push_sent_at"?: string | null,"push_tokens"?: (string)[] | null,"recipient_id"?: string,"session_id"?: string,"subject_id"?: string
                   }
                   Relationships: [
                     {
@@ -86,6 +86,20 @@ isOneToOne: false
       referencedRelation: "campuses"
       referencedColumns: ["id"]
     }
+                  ]
+                },"push_tokens": {
+                  Row: {
+                    "created_at": string,"local_reminders": boolean,"token": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"local_reminders"?: boolean,"token": string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"local_reminders"?: boolean,"token"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
                   ]
                 },"session_invite_codes": {
                   Row: {
@@ -254,6 +268,9 @@ isOneToOne: true
 "my_invite_code":
 { Args: { "p_session_id": string }; Returns: string
                            },
+"register_push_token":
+{ Args: { "p_local_reminders"?: boolean,"p_token": string }; Returns: undefined
+                           },
 "remove_friend":
 { Args: { "p_user_id": string }; Returns: undefined
                            },
@@ -309,6 +326,9 @@ isOneToOne: true
       } },
 "stop_sharing_everywhere":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"unregister_push_token":
+{ Args: { "p_token": string }; Returns: undefined
                            },
 "update_my_location":
 { Args: { "p_accuracy_m": number,"p_latitude": number,"p_longitude": number,"p_recorded_at": string,"p_session_id": string }; Returns: boolean

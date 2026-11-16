@@ -63,7 +63,7 @@ Goal: resolve open decisions and start everything with external wait times.
 - [x] **[server]** Friends: request people you've been out with; mutual accept; quiet declines
 - [x] **[server]** RLS + tests: removed/declined people lose access, invitees see nothing until approved
 - [x] **[ios]** Home = your nights + invites + requests; create night; invite (code + friends); approve requests; friends list (+ people you've been out with)
-- [ ] Hosted DB push right after the app PR merges (`npm run db:push`)
+- [x] Hosted DB push right after the app PR merges (`npm run db:push`)
 
 **Exit criteria:** host creates a night, a friend joins by code, a member's invite is approved by the host, two people become friends; RLS tests pass.
 
@@ -100,15 +100,16 @@ Goal: resolve open decisions and start everything with external wait times.
 
 ## M4 — Push and Check-ins with Server-side Escalation
 
-- [ ] **[server]** APNs sending from edge function (high-priority, Time Sensitive interruption level)
-- [ ] **[server]** Device token registration and cleanup
+- [x] **[server]** Push sending, server-side (high-priority, Time Sensitive): test demo goes through Expo's push service from Postgres (pg_cron + pg_net), works in Expo Go; real build adds our APNs key to Expo (2026-11-16)
+- [x] **[server]** Device token registration and cleanup (sign-out, dead tokens, account deletion, 5 phones max)
 - [x] **[server]** Check-in scheduler running server-side (pg_cron every minute, `private.process_check_ins`) — never phone-driven
 - [x] **[server]** Defaults: 45 min interval (host/co-host can set 45–60), 5 min grace, one 15-min snooze per night; per-person opt-out visible to the night
 - [x] **[server]** Escalation ladder: reminder at due → louder at +5 min → night out told at +10 min (app shows live shared location); "they're OK" when they check in; alerts queued in `notifications` outbox
 - [x] **[server]** Tests for escalation timing; idempotency (retries don't double-notify)
 - [x] **[ios]** "I'm OK" + countdown, snooze, opt-out, interval (host/co-host), statuses, missed-check-in banner with "Show on map"
 - [x] **[ios]** Local reminder notifications at due and +5 min (work in Expo Go with the app closed; server still owns escalation)
-- [ ] **[ios]** Check-in from a notification action button (no app open), push delivery of the outbox — needs dev build
+- [x] **[ios]** Push delivery of the outbox (Expo Go on iPhone, via Expo's push service)
+- [ ] **[ios]** Check-in from a notification action button (no app open) — needs dev build; demo workaround: tapping the alert opens the night with "I'm OK"
 
 **Exit criteria:** a missed check-in escalates to the night out with the app killed on the user's phone.
 **[device]** push delivery with DND, Focus modes, app killed, no signal then reconnect.

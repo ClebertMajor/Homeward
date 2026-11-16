@@ -13,6 +13,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { api, toApiError, type CheckInState } from '@/services';
 
 import { canSnooze, INTERVAL_CHOICES, intervalLabel, isDueSoon, myCountdown, SNOOZE_MINUTES } from './format';
+import { registerForPush } from './push';
 import { askForReminders, remindersAllowed, syncReminder } from './reminders';
 
 type Props = {
@@ -113,7 +114,10 @@ export function CheckInCard({ sessionId, title, state, canSetInterval, intervalM
           onPress={() =>
             void askForReminders().then((ok) => {
               setAllowed(ok);
-              if (ok) void syncReminder({ sessionId, title, dueAt: state.dueAt });
+              if (ok) {
+                void syncReminder({ sessionId, title, dueAt: state.dueAt });
+                void registerForPush(api);
+              }
             })
           }
         />

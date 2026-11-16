@@ -126,6 +126,19 @@ export interface CheckInsApi {
 }
 
 // ---------------------------------------------------------------------------
+// Push (the server sends; the phone only registers where to send)
+// ---------------------------------------------------------------------------
+
+export interface PushApi {
+  /**
+   * Registers this phone's Expo push token for your alerts. localReminders: this phone
+   * schedules its own check-in reminders, so the server won't push duplicates of those.
+   * Signing out unregisters it.
+   */
+  register(token: string, localReminders: boolean): Promise<void>;
+}
+
+// ---------------------------------------------------------------------------
 // Invites
 // ---------------------------------------------------------------------------
 
@@ -230,6 +243,7 @@ export interface Api {
   profiles: ProfileApi;
   sessions: SessionsApi;
   checkIns: CheckInsApi;
+  push: PushApi;
   invites: InvitesApi;
   friends: FriendsApi;
   location: LocationApi;
