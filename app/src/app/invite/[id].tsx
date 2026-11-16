@@ -1,4 +1,4 @@
-// Pick friends to invite to a night out.
+// Invite people to a night out: your personal code to share, and friends to pick.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert } from 'react-native';
@@ -10,6 +10,7 @@ import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { useAuth } from '@/features/auth/auth-provider';
 import { isManager, MAX_PEOPLE } from '@/features/nights/format';
+import { InviteCodeCard } from '@/features/nights/invite-card';
 import { useFocusLoad } from '@/hooks/use-focus-load';
 import { useTheme } from '@/hooks/use-theme';
 import { api, toApiError } from '@/services';
@@ -22,15 +23,25 @@ export default function InviteFriendsScreen() {
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
-    const [friends, participants, invites] = await Promise.all([
+    const [friends, participants, invites, session, code] = await Promise.all([
       api.friends.overview(),
       api.sessions.listParticipants(id),
       api.invites.listForNight(id),
+      api.sessions.get(id),
+      api.invites.myCode(id),
     ]);
     const inNight = new Set(participants.map((p) => p.userId));
     const invited = new Set(invites.map((i) => i.invitee.userId));
     const myRole = participants.find((p) => p.userId === user?.id)?.role ?? null;
-    return { friends: friends.friends, inNight, invited, myRole, spots: MAX_PEOPLE - participants.length };
+    return {
+      friends: friends.friends,
+      inNight,
+      invited,
+      myRole,
+      spots: MAX_PEOPLE - participants.length,
+      title: session?.plan.title ?? 'tonight',
+      code,
+    };
   }, [id, user?.id]);
   const { data, error, loading, reload } = useFocusLoad(load);
 
@@ -86,6 +97,13 @@ export default function InviteFriendsScreen() {
           />
         ) : undefined
       }>
+      {data.code && data.myRole && data.spots > 0 ? (
+        <InviteCodeCard title={data.title} myRole={data.myRole} code={data.code} />
+      ) : null}
+
+      <ThemedText type="heading" accessibilityRole="header">
+        Invite friends
+      </ThemedText>
       <ThemedText themeColor="textSecondary">
         {isManager(data.myRole)
           ? 'Your friends get the invite right away and can say yes or no.'
