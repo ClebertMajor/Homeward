@@ -1,6 +1,8 @@
 // Turns backend errors into short, friendly copy. Server functions raise stable
 // message keys (see supabase/migrations/*.sql).
 
+import { reportError } from './monitoring';
+
 const MESSAGES: Record<string, string> = {
   age_requirement_not_met: 'You need to be 18 or older to use this app.',
   invalid_birth_date: 'That birth date doesn’t look right.',
@@ -94,7 +96,9 @@ export function toApiError(error: unknown): ApiError {
     return new ApiError('offline', 'Can’t reach the server. Check your connection.');
   }
   if (status !== undefined && status >= 500) {
+    reportError(error, 'server');
     return new ApiError('server', 'Our server had a problem. Try again in a minute.');
   }
+  reportError(error, 'unknown');
   return new ApiError('unknown', 'Something went wrong. Try again.');
 }

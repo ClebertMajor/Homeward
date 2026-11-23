@@ -2,6 +2,22 @@
 
 Newest first. One entry per decision: what, why, date.
 
+## 2026-11-23 — Sentry in the app, scrubbed on the phone
+- `@sentry/react-native` with the Expo plugin and Sentry's Metro config. Off unless
+  `EXPO_PUBLIC_SENTRY_DSN` is set, so local dev and tests send nothing.
+- **Privacy:** `sendDefaultPii: false`; no screenshots, view hierarchy or session replay; no
+  user info. Every event and breadcrumb passes through `app/src/services/scrub.ts`: keys like
+  latitude/longitude/phone/email/token/body are redacted, and free text is scrubbed of
+  coordinates (4+ decimals), US phone numbers, emails and `/track/<token>`. URLs lose their
+  query strings. Console breadcrumbs are dropped.
+- **What gets reported:** crashes, render errors (root wrapped), and API errors that map to
+  `server` or `unknown` in `toApiError`. Expected errors (wrong code, offline, rule checks) are not.
+- **Tracing:** route names only (params dropped), 20% sample in production.
+- **Expo Go:** JavaScript errors only; native crashes and frame timings need a real build.
+  Source maps upload on EAS builds once `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT`
+  are set as EAS env vars (sensitive).
+- **Not yet:** edge functions (none exist), alerts and the SOS uptime check (M6).
+
 ## 2026-11-20 — Heading home with an ETA; slim location bar
 Requested by the user (beyond the MVP list, approved 2026-11-20):
 - **"I'm heading home" no longer leaves the night.** Pick Walking / Uber / Lyft / "Someone's
