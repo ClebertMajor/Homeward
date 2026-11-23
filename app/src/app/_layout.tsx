@@ -15,6 +15,9 @@ import { sosIdFromData } from '@/features/sos/format';
 import { SosProvider } from '@/features/sos/sos-provider';
 import { useTheme } from '@/hooks/use-theme';
 import { api } from '@/services';
+import { initMonitoring, withMonitoring } from '@/services/monitoring';
+
+initMonitoring();
 
 void SplashScreen.preventAutoHideAsync();
 configureReminderDisplay();
@@ -110,7 +113,7 @@ function RootNavigator() {
   );
 }
 
-export default function RootLayout() {
+function RootLayout() {
   const scheme = useColorScheme();
   const navTheme = useMemo<NavTheme>(() => {
     const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
@@ -145,6 +148,8 @@ export default function RootLayout() {
     </GestureHandlerRootView>
   );
 }
+
+export default withMonitoring(RootLayout);
 
 const styles = StyleSheet.create({
   root: { flex: 1 },

@@ -34,6 +34,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         isIosBackgroundLocationEnabled: false,
       },
     ],
+    // Uploads source maps on EAS builds when SENTRY_AUTH_TOKEN, SENTRY_ORG and
+    // SENTRY_PROJECT are set (EAS env, never committed). Expo Go skips it.
+    '@sentry/react-native/expo',
   ],
   name: `${APP_DISPLAY_NAME}${nameSuffix}`,
   slug: 'safetyapp',

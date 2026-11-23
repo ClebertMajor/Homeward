@@ -27,7 +27,8 @@ Goal: resolve open decisions and start everything with external wait times.
 - [x] Hosted Supabase project (free tier; used for Expo Go testing)
 - [x] CI: DB/RLS tests, app typecheck + lint
 - [ ] CI: edge function tests (when the first function lands in M4)
-- [ ] Sentry wired up for the app and edge functions (with PII scrubbing for location / phone numbers)
+- [x] Sentry wired up for the app (with PII scrubbing for location / phone numbers / emails / tracking tokens) (2026-11-23)
+- [ ] Sentry for edge functions (when the first function lands)
 - [ ] **Long-lead (start now):**
   - [ ] Twilio account, **A2P 10DLC brand + campaign registration** (or toll-free verification) — flag for legal review
   - [ ] Legal review list: TCPA consent flow, data retention, privacy policy, 18+ age gate, terms
@@ -91,7 +92,7 @@ Goal: resolve open decisions and start everything with external wait times.
 - [x] **[ios]** Opt-in per session, pause (visible to group), one-tap "stop sharing with everyone" (home banner + Settings; sign-out also stops)
 - [x] **[ios]** "Who can see you" always visible; MapKit view of the night's people (react-native-maps, Apple Maps)
 - [x] **[ios]** Adaptive updates: every 30s while sharing, none outside a session; 60s and lower accuracy in Low Power Mode (foreground only for now)
-- [x] Logging audit: no precise location in logs/analytics (no console logging in the app; Sentry scrubbing still to do in M0)
+- [x] Logging audit: no precise location in logs/analytics (no console logging in the app; Sentry events scrubbed on the phone, 2026-11-23)
 
 **Exit criteria:** location visible only to opted-in members, disappears on session end, rows deleted.
 **[device]** background location, app killed, Low Power Mode, battery impact over a 4-hour session.
