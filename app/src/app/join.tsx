@@ -22,7 +22,7 @@ export default function JoinWithCodeScreen() {
       const result = await api.invites.joinWithCode(normalized);
       router.dismiss();
       if (result.status === 'requested') {
-        Alert.alert('Request sent', 'The host needs to let you in. You’ll see the night here once they do.');
+        Alert.alert('Request sent', 'You’re in once the host says yes.');
       }
       router.push({ pathname: '/sessions/[id]', params: { id: result.sessionId } });
     } catch (e) {
@@ -36,8 +36,7 @@ export default function JoinWithCodeScreen() {
       hasHeader
       footer={<Button label="Join" onPress={() => void join()} busy={busy} disabled={normalized.length !== 8} />}>
       <ThemedText themeColor="textSecondary">
-        Enter the 8-character code a friend sent you. If it’s from the host, you’re in right away. Otherwise the
-        host gets a request to let you in.
+        Enter the 8-character code from a friend.
       </ThemedText>
       <TextField
         label="Invite code"

@@ -1,7 +1,7 @@
 import BottomSheet, { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, useColorScheme, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Alert, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
@@ -27,6 +27,7 @@ import { HeadingHomeCard } from '@/features/rides/heading-home-card';
 import { headingHomeFlow } from '@/features/rides/heading-home-flow';
 import { SosButton } from '@/features/sos/sos-button';
 import { useSos } from '@/features/sos/sos-provider';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useFocusLoad } from '@/hooks/use-focus-load';
 import { useTheme } from '@/hooks/use-theme';
 import { api, toApiError, type NightInvite, type SessionParticipant } from '@/services';
@@ -157,16 +158,16 @@ export default function NightScreen() {
           icon: 'moon.stars.fill' as const,
           color: 'success' as const,
           title: 'Out now',
-          detail: `Started ${formatTime(session.started_at ?? plan.starts_at)}. Ends on its own around ${formatTime(
+          detail: `Started ${formatTime(session.started_at ?? plan.starts_at)} · ends around ${formatTime(
             session.auto_end_at ?? plan.expected_end_at,
-          )} if nobody ends it.`,
+          )}`,
         };
       case 'scheduled':
         return {
           icon: 'calendar' as const,
           color: 'primaryText' as const,
           title: `Planned for ${formatWhen(plan.starts_at)}`,
-          detail: 'Nothing is live yet. Tap Start when you head out.',
+          detail: 'Not started yet.',
         };
       case 'ended':
         return {
@@ -231,7 +232,7 @@ export default function NightScreen() {
         onPress: () =>
           confirm(
             `Remove ${p.displayName}?`,
-            'They’ll lose access to this night right away, including everyone’s locations. They’d need the host’s OK to come back.',
+            'They lose access right away, including locations.',
             'Remove',
             () => void run('person', () => api.sessions.remove(sessionId, p.userId)),
           ),
@@ -368,9 +369,9 @@ export default function NightScreen() {
               </ThemedText>
               <ThemedText themeColor="textSecondary">
                 {pendingInvite
-                  ? `${status.title}. If you join, people in this night can see your name, and your location if you choose to share it.`
+                  ? `${status.title}. If you join, they’ll see your name (and location, if you share it).`
                   : myRequest
-                    ? 'You’ll be in as soon as the host or a co-host says yes.'
+                    ? 'You’re in once the host says yes.'
                     : status.detail}
               </ThemedText>
             </View>
@@ -496,9 +497,6 @@ export default function NightScreen() {
                   if (p) openPerson(p);
                 }}
               />
-              <ThemedText type="small" themeColor="textSecondary">
-                Press and hold someone for options.
-              </ThemedText>
             </View>
 
             {can.canInvite ? (
@@ -721,7 +719,7 @@ export default function NightScreen() {
                     icon="stop.circle"
                     destructive
                     onPress={() =>
-                      confirm('End the night for everyone?', 'Location sharing stops for everyone, and shared locations are deleted.', 'End night', () =>
+                      confirm('End the night for everyone?', 'Sharing stops and locations are deleted.', 'End night', () =>
                         void run('end', () => api.sessions.end(sessionId)),
                       )
                     }
@@ -733,7 +731,7 @@ export default function NightScreen() {
                     icon="xmark.circle"
                     destructive
                     onPress={() =>
-                      confirm('Cancel this plan?', 'It’ll be canceled for everyone, and open invites stop working.', 'Cancel plan', () =>
+                      confirm('Cancel this plan?', 'It’s canceled for everyone.', 'Cancel plan', () =>
                         void run('cancel', () => api.sessions.cancel(sessionId), () => router.back()),
                       )
                     }

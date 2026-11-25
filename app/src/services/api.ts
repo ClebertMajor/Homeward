@@ -1,5 +1,7 @@
 // The app talks to the backend only through this interface, so screens and
 // features can be tested with a fake implementation (see CLAUDE.md).
+import type { AvatarColor } from '@/features/profile/format';
+
 import type { Database } from './database.types';
 
 type Tables = Database['public']['Tables'];
@@ -36,11 +38,25 @@ export interface ProfileApi {
   /** birthDate is YYYY-MM-DD. Checked for 18+ on the server and not stored. */
   completeSignup(input: { displayName: string; birthDate: string; campusId: string }): Promise<Profile>;
   update(input: { displayName: string; campusId: string }): Promise<Profile>;
+  /** Status/bio (null clears it) and avatar color (null = default). */
+  updateDetails(input: { bio: string | null; avatarColor: AvatarColor | null }): Promise<Profile>;
+  /** Uploads a picked image as your profile photo (replacing any old one). */
+  setPhoto(image: { uri: string; mimeType: string | null }): Promise<Profile>;
+  removePhoto(): Promise<Profile>;
+  /** A short-lived link to a profile photo, or null if there isn't one or you can't see it. */
+  photoUrl(path: string | null): Promise<string | null>;
   deleteMyAccount(): Promise<void>;
 }
 
-/** Someone you can see (name only). */
-export type Person = { userId: string; displayName: string };
+/** Someone you can see. Photo, color and bio are filled in where a screen shows them. */
+export type Person = {
+  userId: string;
+  displayName: string;
+  avatarColor?: AvatarColor | null;
+  /** Short-lived link to their profile photo. */
+  photoUrl?: string | null;
+  bio?: string | null;
+};
 
 // ---------------------------------------------------------------------------
 // Nights out

@@ -61,8 +61,8 @@ export function personActions(myRole: NightRole | null, theirRole: NightRole, is
 /** Explains what your code does, based on your role. */
 export function codeHint(myRole: NightRole): string {
   return isManager(myRole)
-    ? 'Anyone with your code joins right away. Only share it with people you trust.'
-    : 'People who use your code need the host’s OK before they’re in.';
+    ? 'Anyone with this code joins right away.'
+    : 'The host approves anyone who uses it.';
 }
 
 /** Copy for the share sheet. The app name comes from config (never hardcoded). */

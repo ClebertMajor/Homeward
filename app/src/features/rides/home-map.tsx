@@ -1,9 +1,10 @@
 // Map for picking your Home: drag the map so the pin in the middle sits on your building.
 import { useEffect, useRef } from 'react';
-import { StyleSheet, useColorScheme, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import MapView from 'react-native-maps';
 
 import { Icon } from '@/components/icon';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 
 import type { Point } from './links';
 

@@ -103,14 +103,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "age_confirmed_at": string,"campus_id": string,"created_at": string,"display_name": string,"id": string,"text_contacts_on_missed_check_in": boolean
+                    "age_confirmed_at": string,"avatar_color": string | null,"avatar_path": string | null,"bio": string | null,"campus_id": string,"created_at": string,"display_name": string,"id": string,"text_contacts_on_missed_check_in": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "age_confirmed_at": string,"campus_id": string,"created_at"?: string,"display_name": string,"id": string,"text_contacts_on_missed_check_in"?: boolean
+                    "age_confirmed_at": string,"avatar_color"?: string | null,"avatar_path"?: string | null,"bio"?: string | null,"campus_id": string,"created_at"?: string,"display_name": string,"id": string,"text_contacts_on_missed_check_in"?: boolean
                   }
                   Update: {
-                    "age_confirmed_at"?: string,"campus_id"?: string,"created_at"?: string,"display_name"?: string,"id"?: string,"text_contacts_on_missed_check_in"?: boolean
+                    "age_confirmed_at"?: string,"avatar_color"?: string | null,"avatar_path"?: string | null,"bio"?: string | null,"campus_id"?: string,"created_at"?: string,"display_name"?: string,"id"?: string,"text_contacts_on_missed_check_in"?: boolean
                   }
                   Relationships: [
                     {
@@ -340,6 +340,9 @@ isOneToOne: false
 "complete_signup":
 { Args: { "p_birth_date": string,"p_campus_id": string,"p_display_name": string }; Returns: {
               "age_confirmed_at": string,
+"avatar_color": string | null,
+"avatar_path": string | null,
+"bio": string | null,
 "campus_id": string,
 "created_at": string,
 "display_name": string,
@@ -499,9 +502,48 @@ isOneToOne: false
 "update_my_location":
 { Args: { "p_accuracy_m": number,"p_latitude": number,"p_longitude": number,"p_recorded_at": string,"p_session_id": string }; Returns: boolean
                            },
+"set_profile_avatar":
+{ Args: { "p_path": string | null }; Returns: {
+              "age_confirmed_at": string,
+"avatar_color": string | null,
+"avatar_path": string | null,
+"bio": string | null,
+"campus_id": string,
+"created_at": string,
+"display_name": string,
+"id": string,
+"text_contacts_on_missed_check_in": boolean
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "profiles"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "update_profile":
 { Args: { "p_campus_id": string,"p_display_name": string }; Returns: {
               "age_confirmed_at": string,
+"avatar_color": string | null,
+"avatar_path": string | null,
+"bio": string | null,
+"campus_id": string,
+"created_at": string,
+"display_name": string,
+"id": string,
+"text_contacts_on_missed_check_in": boolean
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "profiles"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"update_profile_details":
+{ Args: { "p_avatar_color": string | null,"p_bio": string | null }; Returns: {
+              "age_confirmed_at": string,
+"avatar_color": string | null,
+"avatar_path": string | null,
+"bio": string | null,
 "campus_id": string,
 "created_at": string,
 "display_name": string,

@@ -60,7 +60,7 @@ export default function InviteFriendsScreen() {
     try {
       await api.invites.inviteFriends(id, [...selected]);
       if (!isManager(data.myRole)) {
-        Alert.alert('Sent to the host', 'The host or a co-host needs to OK your invites before your friends see them.');
+        Alert.alert('Sent to the host', 'They’ll approve it first.');
       }
       router.back();
     } catch (e) {
@@ -106,14 +106,14 @@ export default function InviteFriendsScreen() {
       </ThemedText>
       <ThemedText themeColor="textSecondary">
         {isManager(data.myRole)
-          ? 'Your friends get the invite right away and can say yes or no.'
-          : 'The host or a co-host OKs your invites first, then your friends can say yes or no.'}{' '}
+          ? ''
+          : 'The host approves invites first. '}
         {data.spots > 0 ? `${data.spots} ${data.spots === 1 ? 'spot' : 'spots'} left.` : 'This night is full.'}
       </ThemedText>
 
       {data.friends.length === 0 ? (
         <ThemedText themeColor="textSecondary">
-          No friends yet. Share your code instead, and add people as friends after a night out together.
+          No friends yet. Share your code instead.
         </ThemedText>
       ) : (
         <Section>

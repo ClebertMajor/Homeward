@@ -1,24 +1,26 @@
+import { Image } from 'expo-image';
 import type { SymbolViewProps } from 'expo-symbols';
-import { Children, isValidElement, type ReactNode } from 'react';
+import { Children, isValidElement, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
-import { Radius, Spacing, TapTarget } from '@/constants/theme';
+import { Radius, Spacing, TapTarget, type ThemeColor } from '@/constants/theme';
+import { AVATAR_TONES, type AvatarColor } from '@/features/profile/format';
 import { useTheme } from '@/hooks/use-theme';
 
-/** A titled group of rows on a rounded card (iOS "inset grouped" style). */
+/** A titled group of rows on an outlined card. */
 export function Section({ title, footer, children }: { title?: string; footer?: string; children: ReactNode }) {
   const theme = useTheme();
   const rows = Children.toArray(children).filter(isValidElement);
   return (
     <View style={styles.section}>
       {title ? (
-        <ThemedText type="smallBold" themeColor="textSecondary" accessibilityRole="header" style={styles.sectionTitle}>
+        <ThemedText type="eyebrow" themeColor="primaryText" accessibilityRole="header" style={styles.sectionTitle}>
           {title}
         </ThemedText>
       ) : null}
-      <View style={[styles.card, { backgroundColor: theme.surface }]}>
+      <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
         {rows.map((row, i) => (
           <View key={row.key ?? i}>
             {i > 0 ? <View style={[styles.divider, { backgroundColor: theme.border }]} /> : null}
@@ -31,6 +33,27 @@ export function Section({ title, footer, children }: { title?: string; footer?: 
           {footer}
         </ThemedText>
       ) : null}
+    </View>
+  );
+}
+
+type Tone = 'brand' | 'danger' | 'warning' | 'people';
+const TILE: Record<Tone, { bg: ThemeColor; ink: ThemeColor }> = {
+  brand: { bg: 'primarySoft', ink: 'primaryText' },
+  danger: { bg: 'dangerBg', ink: 'dangerText' },
+  warning: { bg: 'warningBg', ink: 'warningText' },
+  people: { bg: 'peopleBg', ink: 'peopleText' },
+};
+
+/** Rounded square with an icon in it (leading element on rows and empty states). */
+export function IconTile({ name, tone = 'brand', size = 40 }: { name: SymbolViewProps['name']; tone?: Tone; size?: number }) {
+  const theme = useTheme();
+  const { bg, ink } = TILE[tone];
+  return (
+    <View
+      style={[styles.tile, { width: size, height: size, borderRadius: size * 0.3, backgroundColor: theme[bg] }]}
+      importantForAccessibility="no-hide-descendants">
+      <Icon name={name} size={Math.round(size * 0.5)} color={ink} />
     </View>
   );
 }
@@ -52,7 +75,7 @@ export function Row({ title, subtitle, detail, leading, icon, destructive, onPre
   const label = [title, subtitle, detail].filter(Boolean).join(', ');
   const body = (
     <View style={styles.row}>
-      {leading ?? (icon ? <Icon name={icon} color={destructive ? 'dangerText' : 'primaryText'} /> : null)}
+      {leading ?? (icon ? <IconTile name={icon} tone={destructive ? 'danger' : 'brand'} size={36} /> : null)}
       <View style={styles.rowText}>
         <ThemedText type="defaultBold" themeColor={destructive ? 'dangerText' : 'text'}>
           {title}
@@ -91,20 +114,67 @@ export function Row({ title, subtitle, detail, leading, icon, destructive, onPre
   );
 }
 
-/** Round initials badge for a person. */
-export function Avatar({ name }: { name: string }) {
-  const theme = useTheme();
-  const initials =
+/** Initials for a name: "Maya Allen" → "MA". */
+export function initialsOf(name: string): string {
+  return (
     name
       .trim()
       .split(/\s+/)
       .slice(0, 2)
       .map((part) => part.charAt(0).toUpperCase())
-      .join('') || '?';
+      .join('') || '?'
+  );
+}
+
+const DEFAULT_TONES: { bg: ThemeColor; ink: ThemeColor }[] = [
+  { bg: 'peopleBg', ink: 'peopleText' },
+  { bg: 'warmBg', ink: 'warmText' },
+  { bg: 'primarySoft', ink: 'primaryText' },
+];
+
+/**
+ * Round badge for a person: their photo if they set one, otherwise initials on their chosen
+ * color (or a color picked from their name, so the same person always looks the same).
+ */
+export function Avatar({
+  name,
+  size = 40,
+  color,
+  photoUrl,
+}: {
+  name: string;
+  size?: number;
+  color?: AvatarColor | null;
+  photoUrl?: string | null;
+}) {
+  const theme = useTheme();
+  // Remember which link failed, so a new photo gets a fresh try.
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  let hash = 0;
+  for (const ch of name) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+  const tone = color ? AVATAR_TONES[color] : (DEFAULT_TONES[hash % DEFAULT_TONES.length] ?? DEFAULT_TONES[0]);
+  if (photoUrl && photoUrl !== failedUrl) {
+    return (
+      <Image
+        source={{ uri: photoUrl }}
+        onError={() => setFailedUrl(photoUrl)}
+        contentFit="cover"
+        transition={150}
+        accessible={false}
+        style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: theme[tone.bg] }}
+      />
+    );
+  }
   return (
-    <View style={[styles.avatar, { backgroundColor: theme.surfaceRaised }]} importantForAccessibility="no-hide-descendants">
-      <ThemedText type="smallBold" themeColor="primaryText" accessible={false}>
-        {initials}
+    <View
+      style={[styles.avatar, { width: size, height: size, borderRadius: size / 2, backgroundColor: theme[tone.bg] }]}
+      importantForAccessibility="no-hide-descendants">
+      <ThemedText
+        type="smallBold"
+        themeColor={tone.ink}
+        accessible={false}
+        style={size >= 64 ? styles.avatarLarge : undefined}>
+        {initialsOf(name)}
       </ThemedText>
     </View>
   );
@@ -112,10 +182,10 @@ export function Avatar({ name }: { name: string }) {
 
 const styles = StyleSheet.create({
   section: { gap: Spacing.two },
-  sectionTitle: { paddingHorizontal: Spacing.three, textTransform: 'uppercase', letterSpacing: 0.5 },
-  sectionFooter: { paddingHorizontal: Spacing.three },
-  card: { borderRadius: Radius.lg, overflow: 'hidden' },
-  divider: { height: StyleSheet.hairlineWidth, marginLeft: Spacing.three },
+  sectionTitle: { paddingHorizontal: Spacing.one },
+  sectionFooter: { paddingHorizontal: Spacing.one },
+  card: { borderRadius: Radius.lg, borderWidth: 1, overflow: 'hidden' },
+  divider: { height: StyleSheet.hairlineWidth, marginHorizontal: Spacing.three },
   row: {
     minHeight: TapTarget + 8,
     flexDirection: 'row',
@@ -125,5 +195,7 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.three,
   },
   rowText: { flex: 1, gap: 2 },
-  avatar: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  tile: { alignItems: 'center', justifyContent: 'center' },
+  avatar: { alignItems: 'center', justifyContent: 'center' },
+  avatarLarge: { fontSize: 22, lineHeight: 28 },
 });

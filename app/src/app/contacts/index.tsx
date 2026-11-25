@@ -68,25 +68,24 @@ export default function ContactsScreen() {
         ) : undefined
       }>
       <ThemedText themeColor="textSecondary">
-        If you send an SOS, your confirmed contacts get a text with a link to where you are. They only get texts after they
-        reply YES, and they can reply STOP anytime.
+        They get a text with your location if you send an SOS. Only after they reply YES; STOP opts out.
       </ThemedText>
 
       {mode === 'demo' ? (
         <View style={[styles.demo, { backgroundColor: theme.surface, borderColor: theme.border }]}>
           <ThemedText type="defaultBold">Demo mode</ThemedText>
           <ThemedText themeColor="textSecondary">
-            No real texts are sent yet. Tap a contact to see the texts they’d get and to reply for them.
+            No real texts are sent. Tap a contact to see their texts.
           </ThemedText>
         </View>
       ) : null}
 
       {contacts.length === 0 ? (
-        <ThemedText themeColor="textSecondary">No emergency contacts yet. A parent, sibling, or friend back home works well.</ThemedText>
+        <ThemedText themeColor="textSecondary">No contacts yet. A parent or friend back home works well.</ThemedText>
       ) : (
         <Section
           title={`Your contacts (${contacts.length} of ${MAX_CONTACTS})`}
-          footer={confirmed === 0 ? 'Nobody has confirmed yet, so an SOS only goes to your night out for now.' : undefined}>
+          footer={confirmed === 0 ? 'Nobody has replied YES yet.' : undefined}>
           {contacts.map((c) => (
             <Row
               key={c.id}
@@ -102,7 +101,7 @@ export default function ContactsScreen() {
 
       <Section
         title="Missed check-ins"
-        footer="Off unless you turn it on. When it’s on, your confirmed contacts get a text if your night is told you missed a check-in.">
+        footer="Off by default.">
         <Row
           title="Text my contacts if I miss a check-in"
           detail={busy ? '…' : missedOn ? 'On' : 'Off'}

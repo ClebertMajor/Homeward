@@ -3,9 +3,10 @@ import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, type Theme as Na
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo } from 'react';
-import { StyleSheet, useColorScheme } from 'react-native';
+import { Appearance, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import '@/components/alert-polyfill';
 import { Colors } from '@/constants/theme';
 import { AuthProvider, useAuth } from '@/features/auth/auth-provider';
 import { registerForPush } from '@/features/checkins/push';
@@ -13,6 +14,7 @@ import { configureReminderDisplay, sessionIdFrom } from '@/features/checkins/rem
 import { LocationSharingProvider } from '@/features/location/location-sharing-provider';
 import { sosIdFromData } from '@/features/sos/format';
 import { SosProvider } from '@/features/sos/sos-provider';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { api } from '@/services';
 
@@ -81,11 +83,9 @@ function RootNavigator() {
         <Stack.Screen name="set-password" />
       </Stack.Protected>
       <Stack.Protected guard={status === 'ready'}>
-        <Stack.Screen name="index" options={{ headerShown: true, title: 'Nights out', headerLargeTitle: true }} />
+        <Stack.Screen name="(tabs)" />
         <Stack.Screen name="join" options={{ headerShown: true, title: 'Join with a code', presentation: 'modal' }} />
-        <Stack.Screen name="friends" options={{ headerShown: true, title: 'Friends' }} />
         <Stack.Screen name="invite/[id]" options={{ headerShown: true, title: 'Invite people', presentation: 'modal' }} />
-        <Stack.Screen name="settings" options={{ headerShown: true, title: 'Settings' }} />
         <Stack.Screen name="change-password" options={{ headerShown: true, title: 'Change password' }} />
         <Stack.Screen name="sessions/[id]" options={{ headerShown: true, title: '' }} />
         <Stack.Screen name="sos/index" options={{ headerShown: true, title: 'Emergency' }} />
@@ -129,11 +129,20 @@ export default function RootLayout() {
     };
   }, [scheme]);
 
+  // Native pieces (alerts, action sheets, keyboards) follow the same day/night look as the app.
+  useEffect(() => {
+    try {
+      Appearance.setColorScheme(scheme);
+    } catch {
+      // Not supported in the web preview.
+    }
+  }, [scheme]);
+
   return (
     // Gesture root is needed by the night screen's bottom sheet.
     <GestureHandlerRootView style={styles.root}>
       <ThemeProvider value={navTheme}>
-        <StatusBar style="auto" />
+        <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
         <AuthProvider>
           <LocationSharingProvider>
             <SosProvider>

@@ -9,7 +9,7 @@ import type { Database } from './database.types';
 
 function requireEnv(name: string, value: string | undefined): string {
   if (!value) {
-    throw new Error(`Missing ${name}. Copy app/.env.example to app/.env and fill it in.`);
+    throw new Error(`Missing ${name}. Add it to app/.env (see README, "App" section).`);
   }
   return value;
 }

@@ -56,8 +56,8 @@ export function YourLocationCard({ sessionId, state, viewerNames, onChanged }: P
             whoCanSeeYou(viewerNames),
             sharing.problem ??
               (sharing.lastSentAt
-                ? `Last sent ${formatAge(sharing.lastSentAt)}. Updates while the app is open.`
-                : 'Getting your location… Updates while the app is open.'),
+                ? `Updated ${formatAge(sharing.lastSentAt)}`
+                : 'Getting your location…'),
           ],
         };
       case 'paused':
@@ -65,14 +65,14 @@ export function YourLocationCard({ sessionId, state, viewerNames, onChanged }: P
           icon: 'pause.circle.fill' as const,
           color: 'textSecondary' as const,
           title: 'Sharing is paused',
-          lines: ['Nobody can see where you are. The group can see that you paused.'],
+          lines: ['Nobody can see where you are.'],
         };
       default:
         return {
           icon: 'location.slash' as const,
           color: 'textSecondary' as const,
           title: 'Your location is off',
-          lines: ['If you share, only people who joined tonight can see it. It’s deleted when the night ends.'],
+          lines: ['Only tonight’s group can see it. Deleted when the night ends.'],
         };
     }
   })();

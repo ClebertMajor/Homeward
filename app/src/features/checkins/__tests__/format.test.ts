@@ -1,6 +1,14 @@
 import type { CheckInState } from '@/services/api';
 
-import { canSnooze, intervalLabel, isDueSoon, myCountdown, personCheckInLabel } from '../format';
+import {
+  canSnooze,
+  checkInTone,
+  groupCheckInTitle,
+  intervalLabel,
+  isDueSoon,
+  myCountdown,
+  personCheckInLabel,
+} from '../format';
 
 const now = new Date('2026-11-14T03:00:00Z');
 const at = (min: number) => new Date(now.getTime() + min * 60_000).toISOString();
@@ -72,4 +80,32 @@ describe('canSnooze', () => {
 
 it('labels intervals', () => {
   expect(intervalLabel(45)).toBe('Every 45 minutes');
+});
+
+describe('groupCheckInTitle', () => {
+  const p = (displayName: string, over: Partial<CheckInState> = {}) => ({ displayName, checkIn: state(over) });
+
+  it('counts people on track out of people with check-ins on', () => {
+    expect(groupCheckInTitle([p('A'), p('B'), p('C', { enabled: false })])).toBe('2 of 2 are checked in');
+    expect(groupCheckInTitle([p('A'), p('B', { stage: 1 })])).toBe('1 of 2 are checked in');
+    expect(groupCheckInTitle([p('A')])).toBe('1 of 1 is checked in');
+  });
+
+  it('puts a missed check-in first', () => {
+    expect(groupCheckInTitle([p('A'), p('Maya', { stage: 3 })])).toBe('Maya missed a check-in');
+    expect(groupCheckInTitle([p('A', { stage: 3 }), p('B', { stage: 3 })])).toBe('2 people missed a check-in');
+  });
+
+  it('says when nobody has check-ins on', () => {
+    expect(groupCheckInTitle([p('A', { enabled: false })])).toBe('Check-ins are off');
+  });
+});
+
+describe('checkInTone', () => {
+  it('maps stages to dot colors', () => {
+    expect(checkInTone(state())).toBe('ok');
+    expect(checkInTone(state({ stage: 2 }))).toBe('warning');
+    expect(checkInTone(state({ stage: 3 }))).toBe('danger');
+    expect(checkInTone(state({ enabled: false }))).toBe('off');
+  });
 });

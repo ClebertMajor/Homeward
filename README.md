@@ -25,7 +25,13 @@ Copy `.env.example` to `.env` for secrets. Never commit `.env`.
 ## App (Expo / React Native)
 
 Run from `/app`. Works on Windows; iOS builds happen in the cloud via EAS.
-Copy `app/.env.example` to `app/.env` (public Supabase URL + publishable key only).
+Create `app/.env` with the public Supabase values only (they ship inside the app; never put
+the service_role key here):
+
+```
+EXPO_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
+EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+```
 
 ```
 cd app

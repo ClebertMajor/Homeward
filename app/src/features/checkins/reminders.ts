@@ -44,13 +44,13 @@ export async function askForReminders(): Promise<boolean> {
   const current = await Notifications.getPermissionsAsync();
   if (current.granted) return true;
   if (!current.canAskAgain) {
-    Alert.alert('Notifications are off', 'To get check-in reminders and alerts, turn on notifications for this app in Settings.');
+    Alert.alert('Notifications are off', 'Turn them on in Settings to get check-in reminders.');
     return false;
   }
   const go = await new Promise<boolean>((resolve) =>
     Alert.alert(
       'Get check-in alerts?',
-      'Your phone will remind you when it’s time to check in, and let you know if someone in your night misses one, even if the app is closed. Your phone will ask for permission next.',
+      'Reminders when it’s time to check in, and alerts if a friend misses one.',
       [
         { text: 'Not now', style: 'cancel', onPress: () => resolve(false) },
         { text: 'Continue', onPress: () => resolve(true) },

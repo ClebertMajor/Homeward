@@ -33,7 +33,7 @@ async function allowLocation(): Promise<boolean> {
   const go = await new Promise<boolean>((resolve) =>
     Alert.alert(
       'Use where you are now?',
-      'This only puts the pin where you’re standing. Your Home stays private to you. Your phone will ask for permission next.',
+      'Drops the pin where you’re standing. Only you can see your Home.',
       [
         { text: 'Not now', style: 'cancel', onPress: () => resolve(false) },
         { text: 'Continue', onPress: () => resolve(true) },
