@@ -45,7 +45,7 @@ describe('roles', () => {
 
   it('explains what your code does', () => {
     expect(codeHint('host')).toMatch(/right away/);
-    expect(codeHint('member')).toMatch(/host’s OK/);
+    expect(codeHint('member')).toMatch(/host approves/);
   });
 
   it('counts people', () => {

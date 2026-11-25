@@ -7,14 +7,11 @@ import { Button } from '@/components/button';
 import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
-import { AppInfo } from '@/config/app-info';
 import { Spacing } from '@/constants/theme';
-import { useAuth } from '@/features/auth/auth-provider';
 import { normalizeUsPhone } from '@/features/contacts/format';
 import { api, toApiError } from '@/services';
 
 export default function NewContactScreen() {
-  const { profile } = useAuth();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -54,8 +51,7 @@ export default function NewContactScreen() {
         />
       </View>
       <ThemedText themeColor="textSecondary">
-        They’ll get a text saying {profile?.display_name ?? 'you'} added them as an emergency contact on {AppInfo.displayName}.
-        Nothing else is sent until they reply YES. Only add people who’d want to hear from you.
+        They’ll get one text asking to confirm. Nothing else is sent until they reply YES.
       </ThemedText>
     </Screen>
   );

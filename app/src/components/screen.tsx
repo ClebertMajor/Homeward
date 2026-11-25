@@ -2,6 +2,8 @@ import { useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
+import { TAB_BAR_SPACE } from '@/components/glass-tab-bar';
+import { SkyBackground } from '@/components/sky-background';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -15,20 +17,25 @@ type Props = {
   hasHeader?: boolean;
   /** Enables pull-to-refresh. */
   onRefresh?: () => Promise<unknown>;
+  /** Sun-by-day / moon-by-night backdrop (main tab screens). */
+  sky?: boolean;
+  /** Screen sits under the floating tab bar: leave room at the bottom to scroll clear of it. */
+  inTabs?: boolean;
 };
 
 /** Standard screen: themed background, safe areas, keyboard avoidance, scrolling. */
-export function Screen({ children, footer, centered, hasHeader, onRefresh }: Props) {
+export function Screen({ children, footer, centered, hasHeader, onRefresh, sky, inTabs }: Props) {
   const theme = useTheme();
   const [refreshing, setRefreshing] = useState(false);
   const edges: Edge[] = hasHeader ? ['bottom', 'left', 'right'] : ['top', 'bottom', 'left', 'right'];
 
   return (
     <SafeAreaView edges={edges} style={[styles.flex, { backgroundColor: theme.background }]}>
+      {sky ? <SkyBackground /> : null}
       <KeyboardAvoidingView behavior="padding" style={styles.flex}>
         <ScrollView
           style={styles.flex}
-          contentContainerStyle={[styles.content, centered && styles.centered]}
+          contentContainerStyle={[styles.content, centered && styles.centered, inTabs && !footer && styles.tabSpace]}
           contentInsetAdjustmentBehavior="automatic"
           keyboardShouldPersistTaps="handled"
           refreshControl={
@@ -45,7 +52,7 @@ export function Screen({ children, footer, centered, hasHeader, onRefresh }: Pro
           }>
           <View style={styles.inner}>{children}</View>
         </ScrollView>
-        {footer ? <View style={[styles.footer, styles.inner]}>{footer}</View> : null}
+        {footer ? <View style={[styles.footer, styles.inner, inTabs && styles.tabSpace]}>{footer}</View> : null}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -55,6 +62,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   content: { flexGrow: 1, paddingHorizontal: Spacing.four, paddingVertical: Spacing.four },
   centered: { justifyContent: 'center' },
+  tabSpace: { paddingBottom: TAB_BAR_SPACE },
   inner: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', gap: Spacing.four },
   footer: { paddingHorizontal: Spacing.four, paddingBottom: Spacing.three, gap: Spacing.three },
 });

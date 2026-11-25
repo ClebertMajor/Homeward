@@ -67,8 +67,7 @@ export default function NewPlanScreen() {
         </>
       }>
       <ThemedText themeColor="textSecondary">
-        You’ll be the host. Next, invite people with your code or from your friends. Nothing goes live until
-        someone taps Start.
+        You’ll be the host. Nothing goes live until you start it.
       </ThemedText>
 
       <TextField label="Name" value={title} onChangeText={setTitle} maxLength={60} returnKeyType="next" />
@@ -100,7 +99,7 @@ export default function NewPlanScreen() {
           minimumDate={new Date(startsAt.getTime() + 30 * 60_000)}
           maximumDate={new Date(startsAt.getTime() + 18 * HOUR)}
           onChange={(d) => setTimes((t) => ({ ...t, expectedEndAt: clampEnd(t.startsAt, d) }))}
-          hint={`If nobody ends the night, it ends on its own around ${formatTime(
+          hint={`Ends on its own around ${formatTime(
             new Date(Math.min(expectedEndAt.getTime() + 4 * HOUR, startsAt.getTime() + 12 * HOUR)),
           )}.`}
         />

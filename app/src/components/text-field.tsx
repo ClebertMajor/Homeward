@@ -1,8 +1,11 @@
+import type { SymbolViewProps } from 'expo-symbols';
 import { useState } from 'react';
-import { StyleSheet, TextInput, useColorScheme, View, type TextInputProps } from 'react-native';
+import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 
+import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing, TapTarget } from '@/constants/theme';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 
 type Props = Omit<TextInputProps, 'style'> & {
@@ -11,9 +14,11 @@ type Props = Omit<TextInputProps, 'style'> & {
   hint?: string;
   error?: string | null;
   large?: boolean;
+  /** Small icon inside the field, before the text (e.g., "envelope", "lock"). */
+  icon?: SymbolViewProps['name'];
 };
 
-export function TextField({ label, hint, error, large, ...input }: Props) {
+export function TextField({ label, hint, error, large, icon, ...input }: Props) {
   const theme = useTheme();
   const scheme = useColorScheme();
   const [focused, setFocused] = useState(false);
@@ -22,27 +27,26 @@ export function TextField({ label, hint, error, large, ...input }: Props) {
   return (
     <View style={styles.wrap}>
       <ThemedText type="smallBold">{label}</ThemedText>
-      <TextInput
-        accessibilityLabel={label}
-        accessibilityHint={hint}
-        placeholderTextColor={theme.textSecondary}
-        selectionColor={theme.primary}
-        keyboardAppearance={scheme === 'dark' ? 'dark' : 'light'}
-        {...input}
-        onFocus={(e) => {
-          setFocused(true);
-          input.onFocus?.(e);
-        }}
-        onBlur={(e) => {
-          setFocused(false);
-          input.onBlur?.(e);
-        }}
-        style={[
-          styles.input,
-          large && styles.large,
-          { color: theme.text, backgroundColor: theme.surface, borderColor },
-        ]}
-      />
+      <View style={[styles.box, { backgroundColor: theme.surfaceRaised, borderColor }]}>
+        {icon ? <Icon name={icon} size={18} color="textSecondary" /> : null}
+        <TextInput
+          accessibilityLabel={label}
+          accessibilityHint={hint}
+          placeholderTextColor={theme.textSecondary}
+          selectionColor={theme.primary}
+          keyboardAppearance={scheme === 'dark' ? 'dark' : 'light'}
+          {...input}
+          onFocus={(e) => {
+            setFocused(true);
+            input.onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setFocused(false);
+            input.onBlur?.(e);
+          }}
+          style={[styles.input, large && styles.large, { color: theme.text }]}
+        />
+      </View>
       {error ? (
         <ThemedText type="small" themeColor="dangerText" accessibilityLiveRegion="polite">
           {error}
@@ -58,13 +62,15 @@ export function TextField({ label, hint, error, large, ...input }: Props) {
 
 const styles = StyleSheet.create({
   wrap: { gap: Spacing.two },
-  input: {
+  box: {
     minHeight: TapTarget,
     borderRadius: Radius.md,
-    borderWidth: 2,
+    borderWidth: 1.5,
     paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.three,
-    fontSize: 18,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
   },
+  input: { flex: 1, minHeight: TapTarget - 4, paddingVertical: Spacing.three, fontSize: 17 },
   large: { fontSize: 28, letterSpacing: 4, textAlign: 'center', fontWeight: '600' },
 });

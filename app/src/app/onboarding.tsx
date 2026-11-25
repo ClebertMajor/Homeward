@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { CampusPicker } from '@/components/campus-picker';
+import { IconTile } from '@/components/list';
 import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
@@ -59,14 +60,14 @@ export default function OnboardingScreen() {
   return (
     <Screen footer={<Button label="Continue" onPress={submit} busy={busy} />}>
       <View style={styles.block}>
+        <IconTile name="checkmark.shield.fill" size={56} />
         <ThemedText type="title" accessibilityRole="header">
           About you
         </ThemedText>
-        <ThemedText themeColor="textSecondary">Just the basics, so your friends know it’s you.</ThemedText>
       </View>
 
       <TextField
-        label="Name your friends will see"
+        label="Your name"
         value={name}
         onChangeText={setName}
         error={errors.name}
@@ -81,7 +82,7 @@ export default function OnboardingScreen() {
         value={birthDate}
         onChangeText={(t) => setBirthDate(formatBirthDateInput(t))}
         error={errors.birthDate}
-        hint="You must be 18 or older. We only use this to check your age and don’t save it."
+        hint="18+ only. Used to check your age, never saved."
         keyboardType="number-pad"
         placeholder="MM/DD/YYYY"
         autoComplete="birthdate-full"

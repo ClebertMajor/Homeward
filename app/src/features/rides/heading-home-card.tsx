@@ -72,11 +72,11 @@ export function HeadingHomeCard({ sessionId, state, sosOpen, onArrived, onChange
             {travelLabel(state.travel)} · home by about {formatTime(state.eta)}
           </ThemedText>
           {state.stage >= 2 ? (
-            <ThemedText themeColor="dangerText">Your night was told you’re not home yet. Tap “I’m home” so they know you’re OK.</ThemedText>
+            <ThemedText themeColor="dangerText">Your group was told you’re not home yet.</ThemedText>
           ) : late ? (
-            <ThemedText themeColor="textSecondary">Your night will be told in a few minutes unless you tap “I’m home”.</ThemedText>
+            <ThemedText themeColor="textSecondary">Your group will be told soon.</ThemedText>
           ) : (
-            <ThemedText themeColor="textSecondary">Your night can see this. Tap “I’m home” when you get there.</ThemedText>
+            <ThemedText themeColor="textSecondary">Your group can see this.</ThemedText>
           )}
         </View>
       </View>

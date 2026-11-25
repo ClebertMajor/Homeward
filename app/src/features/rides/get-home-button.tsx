@@ -43,28 +43,35 @@ function pickApp(withHome: boolean) {
   ]);
 }
 
+/** "Get home": asks for Uber or Lyft and opens it with your saved Home (or offers to set one). */
+export async function getHome(): Promise<void> {
+  try {
+    const home = await api.home.get();
+    if (home) {
+      pickApp(true);
+      return;
+    }
+    Alert.alert('Where’s home?', 'Save it once and rides open with it filled in.', [
+      { text: 'Set my Home', onPress: () => router.push('/home-place') },
+      { text: 'Open without it', onPress: () => pickApp(false) },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
+  } catch (e) {
+    // No connection: still let them open a ride app.
+    Alert.alert('Couldn’t load your Home', `${toApiError(e).message} You can still open a ride app.`, [
+      { text: 'Open without it', onPress: () => pickApp(false) },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
+  }
+}
+
 export function GetHomeButton({ variant = 'secondary' }: { variant?: 'primary' | 'secondary' }) {
   const [busy, setBusy] = useState(false);
 
   async function start() {
     setBusy(true);
     try {
-      const home = await api.home.get();
-      if (home) {
-        pickApp(true);
-        return;
-      }
-      Alert.alert('Where’s home?', 'Save your Home once and rides open with it as the destination.', [
-        { text: 'Set my Home', onPress: () => router.push('/home-place') },
-        { text: 'Open without it', onPress: () => pickApp(false) },
-        { text: 'Cancel', style: 'cancel' },
-      ]);
-    } catch (e) {
-      // No connection: still let them open a ride app.
-      Alert.alert('Couldn’t load your Home', `${toApiError(e).message} You can still open a ride app.`, [
-        { text: 'Open without it', onPress: () => pickApp(false) },
-        { text: 'Cancel', style: 'cancel' },
-      ]);
+      await getHome();
     } finally {
       setBusy(false);
     }

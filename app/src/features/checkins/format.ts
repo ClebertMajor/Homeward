@@ -54,3 +54,21 @@ export function canSnooze(state: CheckInState): boolean {
 export function intervalLabel(minutesValue: number): string {
   return `Every ${minutesValue} minutes`;
 }
+
+/** The night's check-in picture for the group card: "3 of 3 are checked in", "Maya missed a check-in". */
+export function groupCheckInTitle(people: { displayName: string; checkIn: CheckInState }[]): string {
+  const missed = people.filter((p) => p.checkIn.stage >= 3);
+  if (missed.length === 1 && missed[0]) return `${missed[0].displayName} missed a check-in`;
+  if (missed.length > 1) return `${missed.length} people missed a check-in`;
+  const on = people.filter((p) => p.checkIn.enabled);
+  if (on.length === 0) return 'Check-ins are off';
+  const fine = on.filter((p) => p.checkIn.stage === 0).length;
+  return `${fine} of ${on.length} ${on.length === 1 ? 'is' : 'are'} checked in`;
+}
+
+/** Status dot color for someone's check-in: ok, warning (reminded), danger (missed), off. */
+export function checkInTone(state: CheckInState): 'ok' | 'warning' | 'danger' | 'off' {
+  if (state.stage >= 3) return 'danger';
+  if (!state.enabled) return 'off';
+  return state.stage > 0 ? 'warning' : 'ok';
+}

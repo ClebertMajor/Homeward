@@ -24,6 +24,8 @@ import type {
   TrackingInfo,
   TravelMode,
 } from './api';
+import { isAvatarColor } from '@/features/profile/format';
+
 import type { Database } from './database.types';
 import { toApiError } from './errors';
 import { supabase } from './supabase';
@@ -145,7 +147,39 @@ export const supabaseApi: Api = {
         await supabase.rpc('update_profile', { p_display_name: displayName, p_campus_id: campusId }),
       );
     },
+    async updateDetails({ bio, avatarColor }) {
+      return unwrap(await supabase.rpc('update_profile_details', { p_bio: bio, p_avatar_color: avatarColor }));
+    },
+    async setPhoto({ uri, mimeType }) {
+      const userId = await requireUserId();
+      const old = await myPhotoPath(userId);
+      const type = mimeType ?? 'image/jpeg';
+      const ext = type === 'image/png' ? 'png' : type === 'image/webp' ? 'webp' : type === 'image/heic' ? 'heic' : 'jpg';
+      // A new name each time, so old links stop working once the old file is deleted.
+      const path = `${userId}/${Date.now().toString(36)}.${ext}`;
+      const body = await (await fetch(uri)).arrayBuffer();
+      check(await supabase.storage.from(AVATARS).upload(path, body, { contentType: type, upsert: false }));
+      const profile = unwrap(await supabase.rpc('set_profile_avatar', { p_path: path }));
+      if (old && old !== path) void supabase.storage.from(AVATARS).remove([old]);
+      return profile;
+    },
+    async removePhoto() {
+      const userId = await requireUserId();
+      const old = await myPhotoPath(userId);
+      const profile = unwrap(await supabase.rpc('set_profile_avatar', { p_path: null }));
+      if (old) void supabase.storage.from(AVATARS).remove([old]);
+      return profile;
+    },
+    async photoUrl(path) {
+      if (!path) return null;
+      return (await signedPhotoUrls([path])).get(path) ?? null;
+    },
     async deleteMyAccount() {
+      // Delete your photo files first (your profile going away also makes them unreadable).
+      const userId = await requireUserId();
+      const files = await supabase.storage.from(AVATARS).list(userId);
+      const names = (files.data ?? []).map((f) => `${userId}/${f.name}`);
+      if (names.length > 0) await supabase.storage.from(AVATARS).remove(names);
       check(await supabase.rpc('delete_my_account'));
       // The server deleted the user; clear the local session too.
       await supabase.auth.signOut({ scope: 'local' });
@@ -212,11 +246,12 @@ export const supabaseApi: Api = {
           .is('left_at', null)
           .order('joined_at'),
       );
-      const names = await namesFor(rows.map((r) => r.user_id));
+      const [names, looks] = await Promise.all([namesFor(rows.map((r) => r.user_id)), looksFor(rows.map((r) => r.user_id))]);
       return rows
         .map((r) => ({
           userId: r.user_id,
           displayName: names.get(r.user_id) ?? 'Someone',
+          ...looks.get(r.user_id),
           role: toRole(r.role),
           joinedAt: r.joined_at,
           locationSharing: toSharingState(r.location_sharing),
@@ -368,8 +403,8 @@ export const supabaseApi: Api = {
       );
       const otherId = (r: { requester_id: string; addressee_id: string }) =>
         r.requester_id === userId ? r.addressee_id : r.requester_id;
-      const names = await namesFor(rows.map(otherId));
-      const person = (id: string): Person => ({ userId: id, displayName: names.get(id) ?? 'Someone' });
+      const [names, looks] = await Promise.all([namesFor(rows.map(otherId)), looksFor(rows.map(otherId))]);
+      const person = (id: string): Person => ({ userId: id, displayName: names.get(id) ?? 'Someone', ...looks.get(id) });
       const byName = (a: Person, b: Person) => a.displayName.localeCompare(b.displayName);
       return {
         friends: rows.filter((r) => r.status === 'accepted').map((r) => person(otherId(r))).sort(byName),
@@ -777,6 +812,62 @@ export function toTrackingInfo(raw: unknown): TrackingInfo | null {
     batteryLevel: typeof raw.batteryLevel === 'number' ? raw.batteryLevel : null,
     responses,
   };
+}
+
+const AVATARS = 'avatars';
+/** Signed photo links last an hour; reuse them until 5 minutes before they expire. */
+const PHOTO_LINK_SECONDS = 3600;
+const photoLinks = new Map<string, { url: string; expiresAt: number }>();
+
+async function signedPhotoUrls(paths: string[]): Promise<Map<string, string>> {
+  const now = Date.now();
+  const out = new Map<string, string>();
+  const missing: string[] = [];
+  for (const path of new Set(paths)) {
+    const cached = photoLinks.get(path);
+    if (cached && cached.expiresAt - 5 * 60_000 > now) out.set(path, cached.url);
+    else missing.push(path);
+  }
+  if (missing.length > 0) {
+    const { data } = await supabase.storage.from(AVATARS).createSignedUrls(missing, PHOTO_LINK_SECONDS);
+    for (const item of data ?? []) {
+      if (item.path && item.signedUrl) {
+        out.set(item.path, item.signedUrl);
+        photoLinks.set(item.path, { url: item.signedUrl, expiresAt: now + PHOTO_LINK_SECONDS * 1000 });
+      }
+    }
+  }
+  return out;
+}
+
+type ProfileLook = Pick<Person, 'avatarColor' | 'photoUrl' | 'bio'>;
+
+/** Photo, color and bio for people you can see (RLS hides everyone else). Never throws: looks are optional. */
+async function looksFor(userIds: string[]): Promise<Map<string, ProfileLook>> {
+  const ids = [...new Set(userIds)];
+  if (ids.length === 0) return new Map();
+  try {
+    const rows = unwrap(await supabase.from('profiles').select('id, bio, avatar_color, avatar_path').in('id', ids));
+    const urls = await signedPhotoUrls(rows.flatMap((r) => (r.avatar_path ? [r.avatar_path] : [])));
+    return new Map(
+      rows.map((r) => [
+        r.id,
+        {
+          bio: r.bio,
+          avatarColor: isAvatarColor(r.avatar_color) ? r.avatar_color : null,
+          photoUrl: r.avatar_path ? (urls.get(r.avatar_path) ?? null) : null,
+        },
+      ]),
+    );
+  } catch {
+    return new Map();
+  }
+}
+
+/** Your current photo file (to delete after replacing or removing it). */
+async function myPhotoPath(userId: string): Promise<string | null> {
+  const { data } = await supabase.from('profiles').select('avatar_path').eq('id', userId).maybeSingle();
+  return data?.avatar_path ?? null;
 }
 
 async function namesFor(userIds: string[]): Promise<Map<string, string>> {

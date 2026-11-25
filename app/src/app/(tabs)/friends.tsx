@@ -1,9 +1,10 @@
+import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { choose, confirm } from '@/components/choose';
-import { Avatar, Row, Section } from '@/components/list';
+import { Avatar, IconTile, Row, Section } from '@/components/list';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
@@ -60,7 +61,7 @@ export default function FriendsScreen() {
 
   if (!data) {
     return (
-      <Screen hasHeader>
+      <Screen sky inTabs hasHeader>
         {loading ? <ActivityIndicator color={theme.textSecondary} accessibilityLabel="Loading friends" /> : null}
         {error ? (
           <View style={styles.block}>
@@ -76,7 +77,7 @@ export default function FriendsScreen() {
     data.friends.length === 0 && data.incoming.length === 0 && data.outgoing.length === 0 && data.suggestions.length === 0;
 
   return (
-    <Screen hasHeader onRefresh={reload}>
+    <Screen sky inTabs hasHeader centered={nothing} onRefresh={reload}>
       {busy ? <ActivityIndicator color={theme.textSecondary} accessibilityLabel="Saving" /> : null}
 
       {data.incoming.length > 0 ? (
@@ -86,7 +87,7 @@ export default function FriendsScreen() {
               key={p.userId}
               title={p.displayName}
               subtitle="Wants to be friends"
-              leading={<Avatar name={p.displayName} />}
+              leading={<Avatar name={p.displayName} color={p.avatarColor} photoUrl={p.photoUrl} />}
               onPress={() => openRequest(p)}
               accessibilityHint="Accept or decline"
             />
@@ -95,21 +96,21 @@ export default function FriendsScreen() {
       ) : null}
 
       {data.friends.length > 0 ? (
-        <Section title="Friends" footer="You can invite friends to a night out right from the app.">
+        <Section title="Friends">
           {data.friends.map((p) => (
-            <Row key={p.userId} title={p.displayName} leading={<Avatar name={p.displayName} />} onPress={() => openFriend(p)} />
+            <Row key={p.userId} title={p.displayName} subtitle={p.bio ?? undefined} leading={<Avatar name={p.displayName} color={p.avatarColor} photoUrl={p.photoUrl} />} onPress={() => openFriend(p)} />
           ))}
         </Section>
       ) : null}
 
       {data.suggestions.length > 0 ? (
-        <Section title="People you’ve been out with">
+        <Section title="You’ve been out with">
           {data.suggestions.map((p) => (
             <Row
               key={p.userId}
               title={p.displayName}
               detail="Add"
-              leading={<Avatar name={p.displayName} />}
+              leading={<Avatar name={p.displayName} color={p.avatarColor} photoUrl={p.photoUrl} />}
               onPress={() =>
                 void run(async () => {
                   const status = await api.friends.request(p.userId);
@@ -129,23 +130,37 @@ export default function FriendsScreen() {
               key={p.userId}
               title={p.displayName}
               subtitle="Request sent"
-              leading={<Avatar name={p.displayName} />}
+              leading={<Avatar name={p.displayName} color={p.avatarColor} photoUrl={p.photoUrl} />}
               onPress={() => openSent(p)}
             />
           ))}
         </Section>
       ) : null}
 
-      <ThemedText themeColor="textSecondary" style={nothing ? styles.center : undefined}>
-        {nothing
-          ? 'No friends yet. After you’ve been out with someone, they show up here so you can add them.'
-          : 'You can add anyone you’ve been in a night out with.'}
-      </ThemedText>
+      {nothing ? (
+        <View style={styles.empty}>
+          <View style={[styles.halo, { backgroundColor: theme.peopleBg }]}>
+            <IconTile name="person.2.fill" tone="people" size={52} />
+          </View>
+          <ThemedText type="heading" accessibilityRole="header" style={styles.center}>
+            No friends yet
+          </ThemedText>
+          <ThemedText themeColor="textSecondary" style={styles.center}>
+            People you go out with show up here.
+          </ThemedText>
+          <View style={styles.emptyAction}>
+            <Button label="Plan a night out" icon="moon.stars.fill" variant="secondary" onPress={() => router.push('/plans/new')} />
+          </View>
+        </View>
+      ) : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   block: { gap: Spacing.three },
-  center: { textAlign: 'center', paddingTop: Spacing.five },
+  center: { textAlign: 'center' },
+  empty: { alignItems: 'center', gap: Spacing.three },
+  halo: { width: 104, height: 104, borderRadius: 52, alignItems: 'center', justifyContent: 'center', marginBottom: Spacing.two },
+  emptyAction: { alignSelf: 'stretch', paddingTop: Spacing.two },
 });

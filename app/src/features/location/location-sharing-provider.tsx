@@ -9,7 +9,6 @@
 // Limits right now: foreground only. Expo Go can't run background location; that needs a
 // development build (paid Apple Developer account) and a background task. When that lands,
 // the "Always" permission is requested at session start, not here.
-import * as Battery from 'expo-battery';
 import * as Location from 'expo-location';
 import {
   createContext,
@@ -24,6 +23,7 @@ import {
 import { Alert, AppState, Linking } from 'react-native';
 
 import { useAuth } from '@/features/auth/auth-provider';
+import { useLowPowerMode } from '@/hooks/use-low-power-mode';
 import { api, toApiError, type LocationFix } from '@/services';
 
 import { shouldSend, type LastSent } from './sharing';
@@ -72,7 +72,7 @@ async function ensureForegroundPermission(): Promise<boolean> {
   if (!current.canAskAgain) {
     const open = await ask(
       'Location is off for this app',
-      'To share where you are tonight, turn on location in Settings. Choose “While Using the App”.',
+      'Turn it on in Settings (“While Using the App”).',
       'Open Settings',
     );
     if (open) void Linking.openSettings();
@@ -80,7 +80,7 @@ async function ensureForegroundPermission(): Promise<boolean> {
   }
   const go = await ask(
     'Share your location tonight?',
-    'Only people who joined tonight can see it. You can pause or stop anytime, and it’s deleted when the night ends. Your phone will ask for permission next.',
+    'Only tonight’s group can see it. Pause anytime. Deleted when the night ends.',
     'Continue',
   );
   if (!go) return false;
@@ -97,7 +97,7 @@ function toFix(loc: Location.LocationObject): LocationFix | null {
 export function LocationSharingProvider({ children }: { children: ReactNode }) {
   const { status } = useAuth();
   const signedIn = status === 'ready';
-  const lowPowerMode = Battery.useLowPowerMode();
+  const lowPowerMode = useLowPowerMode();
   const [sharingSessionIds, setSharingSessionIds] = useState<string[]>([]);
   const [appActive, setAppActive] = useState(AppState.currentState === 'active');
   const [lastSentAt, setLastSentAt] = useState<Date | null>(null);

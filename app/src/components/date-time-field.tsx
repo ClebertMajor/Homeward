@@ -1,8 +1,9 @@
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { StyleSheet, useColorScheme, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing, TapTarget } from '@/constants/theme';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 
 type Props = {
@@ -20,7 +21,7 @@ export function DateTimeField({ label, value, onChange, minimumDate, maximumDate
   const scheme = useColorScheme();
   return (
     <View style={styles.wrap}>
-      <View style={[styles.row, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+      <View style={[styles.row, { backgroundColor: theme.surfaceRaised, borderColor: theme.border }]}>
         <ThemedText type="defaultBold" style={styles.label}>
           {label}
         </ThemedText>
@@ -51,7 +52,7 @@ const styles = StyleSheet.create({
   row: {
     minHeight: TapTarget,
     borderRadius: Radius.md,
-    borderWidth: 2,
+    borderWidth: 1.5,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
     flexDirection: 'row',

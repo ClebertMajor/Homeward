@@ -1,12 +1,13 @@
 // Full-screen map for a night out (Apple Maps via react-native-maps). Each person who's
 // sharing gets a round pin with their initials; stale points fade.
 import { useEffect, useRef } from 'react';
-import { Pressable, StyleSheet, useColorScheme, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
 
 import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing, TapTarget } from '@/constants/theme';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 
 import { formatAge, isStale, regionFor, type Region } from './sharing';
