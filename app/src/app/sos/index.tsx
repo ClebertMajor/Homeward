@@ -74,9 +74,8 @@ export default function EmergencyScreen() {
       ) : data ? (
         <View style={[styles.card, { backgroundColor: theme.surface }]}>
           <Icon name="moon.zzz" color="textSecondary" />
-          <ThemedText themeColor="textSecondary">
-            SOS goes to the people in a night out that’s going right now. You’re not in one, so call for help directly.
-          </ThemedText>
+          <ThemedText type="defaultBold">You’re not in a night out</ThemedText>
+          <ThemedText themeColor="textSecondary">SOS alerts your group once a night starts. Need help now? Call below.</ThemedText>
         </View>
       ) : null}
 
