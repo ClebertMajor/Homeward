@@ -1,6 +1,6 @@
 -- Heading home: ETA pushes, the server-side "not home yet" ladder, "I'm home", cancel.
 begin;
-select plan(35);
+select plan(36);
 
 create function pg_temp.new_user(p_email text) returns uuid language sql as $$
   insert into auth.users (id, email, aud, role)
@@ -131,6 +131,7 @@ select is(pg_temp.process(), 0, 'before the ETA, nothing happens');
 select pg_temp.set_eta_ago('a', '1 minute');
 select is(pg_temp.process(), 1, 'at the ETA…');
 select is(pg_temp.alerts('a', 'home_reminder'), 1, '…a "Home yet?" reminder to them');
+select is(private.push_message(pg_temp.alert_to('a', 'a', 'home_reminder')) ->> 'title', 'Home yet?', '…and its push has real text');
 select is(pg_temp.alerts('a', 'home_overdue'), 0, 'nobody else is told yet');
 select is(pg_temp.process(), 0, 'running again does nothing');
 

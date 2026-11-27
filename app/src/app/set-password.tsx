@@ -13,9 +13,7 @@ import { api } from '@/services';
 export default function SetPasswordScreen() {
   const theme = useTheme();
   return (
-    <Screen
-      centered
-      footer={<Button label="Sign out" variant="secondary" onPress={() => void api.auth.signOut()} />}>
+    <Screen centered>
       <View style={[styles.badge, { backgroundColor: theme.surfaceRaised }]}>
         <Icon name="key.fill" size={32} color="primaryText" />
       </View>
@@ -29,6 +27,8 @@ export default function SetPasswordScreen() {
       </View>
       {/* On success the auth state updates and the router moves on by itself. */}
       <PasswordForm submitLabel="Save password" onDone={() => undefined} />
+      {/* In the page (not the footer), so it stays under "Save password" instead of riding up with the keyboard. */}
+      <Button label="Sign out" variant="secondary" onPress={() => void api.auth.signOut()} />
     </Screen>
   );
 }
