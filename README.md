@@ -22,6 +22,35 @@ project need `--remote` (`npm run db:push` includes it). One-time setup:
 
 Copy `.env.example` to `.env` for secrets. Never commit `.env`.
 
+### Hosted project: one-time dashboard setup
+
+These live in the Supabase dashboard, not in migrations. Don't use `supabase config push`
+for them: it would also overwrite hosted settings (like the Site URL) with the local
+values in `supabase/config.toml`.
+
+**Sign-in emails must send a code, not a link.** The app signs people in with a 6-digit
+email code (`signInWithOtp` + `verifyOtp`). Supabase's default emails send a link instead,
+which points at the Site URL (`localhost`) and opens an invalid page on a phone.
+
+In the dashboard: **Authentication → Emails**, edit **both** templates. **Confirm signup**
+is sent to new emails, and **Magic link** to existing accounts. Subject:
+`Your Homeward code`. Body:
+
+```html
+<h2>Your Homeward code</h2>
+<p>Enter this code in the app: <strong>{{ .Token }}</strong></p>
+<p>If you didn't ask for it, you can ignore this email.</p>
+```
+
+Keep `{{ .Token }}` exactly as written; Supabase fills in the code.
+
+**Email limits.** Supabase's built-in email service only sends a few emails per hour, so
+creating several accounts in a row can stop codes from arriving. For demos and testing,
+create accounts in **Authentication → Users → Add user** (email + password, **Auto
+confirm** on), then use **sign in with password** in the app and finish the profile setup.
+For real users, connect your own email provider under **Authentication → Emails → SMTP
+settings**.
+
 ## App (Expo / React Native)
 
 Run from `/app`. Works on Windows; iOS builds happen in the cloud via EAS.
