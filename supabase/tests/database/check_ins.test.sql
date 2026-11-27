@@ -1,6 +1,6 @@
 -- Check-ins (M4): timers, the escalation ladder, idempotency, snooze, opting out, cleanup.
 begin;
-select plan(62);
+select plan(63);
 
 -- ---------------------------------------------------------------------------
 -- Helpers
@@ -115,6 +115,8 @@ select pg_temp.set_due('a', '1 minute');
 select is(pg_temp.process(), 1, 'one person moves up');
 select is(pg_temp.stage('a'), 1, 'at the due time: stage 1');
 select is(pg_temp.alerts('a', 'check_in_reminder'), 1, 'a reminder is queued for them');
+select is(private.push_message((select id from public.notifications where subject_id = pg_temp.id('a') and kind = 'check_in_reminder')) ->> 'title',
+  'Time to check in', '…and its push has real text');
 select is(pg_temp.alerts('a', 'check_in_missed'), 0, 'nobody else is told yet');
 select is(pg_temp.process(), 0, 'running the job again does nothing');
 select is(pg_temp.alerts('a', 'check_in_reminder'), 1, '…and queues no duplicate');
