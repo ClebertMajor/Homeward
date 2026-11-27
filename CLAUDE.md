@@ -5,14 +5,14 @@ Replace everything in [BRACKETS] and delete the "Open decisions" section once re
 
 ## What we're building
 
-**Homeward** (working name, see "Naming" below) is an iOS-first safety app for college students (18+). Friend groups plan a night out, check in on each other, optionally share live location, send an SOS to the group and an emergency contact, and get home with a prefilled ride-hail link.
+**Homeward** (working name, see "Naming" below) is an iOS-first safety app for college students (18+). Friend groups plan a night out, check in on each other, optionally share live location, send an SOS to the group, and get home with a prefilled ride-hail link.
 
 MVP features (nothing else without approval):
 1. Accounts, friends, and night-out invites (host + co-hosts; host approves invites from others). No standing crews/groups: the night out is the group.
 2. Shared plan (creates a "session" for the night)
 3. Periodic check-ins with server-side escalation
 4. Location sharing (opt-in, expires with the session)
-5. SOS alert (push to the night out's people + SMS fallback + emergency contact SMS with tracking link)
+5. SOS alert (push to the night out's people). Emergency contact texts with a tracking link are built but **switched off** until real texting is set up (see "Emergency contacts").
 6. Ride deep links (Uber/Lyft, destination prefilled)
 
 Out of scope for MVP: in-app chat, venue ratings, in-app ride booking, fall/stationary detection, audio recording, Android, location history.
@@ -78,6 +78,7 @@ These override convenience. If a task conflicts with one, stop and ask.
 - Never log precise location, phone numbers, or message bodies in plain text logs or analytics.
 
 **Emergency contacts**
+- **Switched off for now** (2026-11-26): hidden in the app (`app/src/config/features.ts`) and texting disabled on the server (`supabase/migrations/20261126020000_hide_emergency_contacts.sql`). Contacts and their consent data are kept. Needs Twilio + A2P 10DLC before it comes back; the rules below apply again then.
 - A contact receives SOS texts only after confirming (reply YES to a consent text). Unconfirmed contacts get nothing.
 - Support STOP/opt-out. Honor it immediately.
 - Tracking links use unique, expiring tokens, stop updating when the SOS resolves, and show "marked themselves safe" on resolution.
@@ -98,7 +99,7 @@ These override convenience. If a task conflicts with one, stop and ask.
 **SOS**
 - Hold 2 seconds to arm, then a 5-second cancel window. Cancelled SOS sends nothing.
 - Payload: who, live location, time, battery. Recipients can reply "On my way", "Calling them", "Called 911".
-- Resolve or false alarm sends a follow-up to everyone, including the emergency contact.
+- Resolve or false alarm sends a follow-up to everyone (and to emergency contacts, when that feature is on).
 - Must be triggerable from a locked phone where iOS allows (Control Center, Action Button, Siri via App Intents). iOS does not let apps take over the power button; don't try.
 
 **Location**

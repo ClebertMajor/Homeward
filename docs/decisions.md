@@ -2,6 +2,13 @@
 
 Newest first. One entry per decision: what, why, date.
 
+## 2026-11-26 — Emergency contacts switched off (hidden, not deleted)
+Texting isn't set up (demo inbox only; real texts need Twilio + A2P 10DLC), so the
+feature can't do its job. Hidden in the app behind `Features.emergencyContacts`; on the
+server the three texting triggers are disabled and adding/resending contacts is revoked
+(`20261126020000_hide_emergency_contacts.sql`). Data kept so it can come back. SOS push
+to the night is unchanged, and inbound STOP is still honored.
+
 ## 2026-11-26 — Check-in interval: 15 minutes to 2 hours
 Was 45-60 minutes. A host or co-host picks from a scroll wheel, 5-minute steps; default
 stays 45. Escalation is timed from each due time (+5 louder, +10 the night is told), so

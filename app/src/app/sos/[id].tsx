@@ -9,6 +9,7 @@ import { Button } from '@/components/button';
 import { Row, Section } from '@/components/list';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
+import { Features } from '@/config/features';
 import { Radius, Spacing } from '@/constants/theme';
 import { useAuth } from '@/features/auth/auth-provider';
 import { NightMap } from '@/features/location/night-map';
@@ -44,7 +45,7 @@ export default function SosScreen() {
       api.sessions.get(alert.sessionId),
       api.sessions.listParticipants(alert.sessionId).catch(() => []),
       // Your own SOS: which emergency contacts got the text (confirmed ones only).
-      alert.userId === user?.id ? api.contacts.list().catch(() => []) : Promise.resolve([]),
+      Features.emergencyContacts && alert.userId === user?.id ? api.contacts.list().catch(() => []) : Promise.resolve([]),
     ]);
     const texted = contacts.filter((c) => c.status === 'confirmed').map((c) => c.name);
     return { alert, campus, night, participants, texted };
@@ -157,7 +158,7 @@ export default function SosScreen() {
                 }.`
               : ''}
         </ThemedText>
-        {isOpen && isMine ? (
+        {isOpen && isMine && Features.emergencyContacts ? (
           <ThemedText themeColor="textSecondary">
             {data.texted.length > 0
               ? `Texted your emergency contacts: ${data.texted.join(', ')}.`
