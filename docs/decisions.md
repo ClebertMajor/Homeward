@@ -2,6 +2,13 @@
 
 Newest first. One entry per decision: what, why, date.
 
+## 2026-11-26 — Check-in interval: 15 minutes to 2 hours
+Was 45-60 minutes. A host or co-host picks from a scroll wheel, 5-minute steps; default
+stays 45. Escalation is timed from each due time (+5 louder, +10 the night is told), so
+short intervals escalate the same way. Enforced in the database (constraint + RPC).
+Changing the interval restarts running timers right away (so "Check in by" matches),
+except for anyone already late: their escalation keeps going.
+
 ## 2026-11-20 — Heading home with an ETA; slim location bar
 Requested by the user (beyond the MVP list, approved 2026-11-20):
 - **"I'm heading home" no longer leaves the night.** Pick Walking / Uber / Lyft / "Someone's
@@ -158,6 +165,8 @@ number 225-578-3231 verified on lsu.edu the same day. LSU also offers Safe Trans
 ## 2026-11-06 — Working name: Homeward
 Name is expected to change. Only `APP_NAME` (server) and the app display-name setting
 hold it. Permanent identifiers use the neutral `safetyapp`. Trademark check pending.
+Briefly renamed to Phylax in the app on 2026-11-24 (UI redesign); back to Homeward on
+2026-11-26. Server texts (`app_settings.app_name`) stayed Homeward throughout.
 
 ## 2026-11-06 — Backend: Supabase
 Postgres + Row Level Security fits the "access control lives in the database" rule.

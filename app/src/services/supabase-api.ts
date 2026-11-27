@@ -328,7 +328,8 @@ export const supabaseApi: Api = {
       check(await supabase.rpc('set_check_ins_enabled', { p_session_id: sessionId, p_enabled: enabled }));
     },
     async setInterval(sessionId, minutes) {
-      check(await supabase.rpc('set_check_in_interval', { p_session_id: sessionId, p_minutes: minutes }));
+      const due = unwrapMaybe(await supabase.rpc('set_check_in_interval', { p_session_id: sessionId, p_minutes: minutes }));
+      return due ? new Date(due) : null;
     },
   },
 

@@ -5,7 +5,7 @@ Replace everything in [BRACKETS] and delete the "Open decisions" section once re
 
 ## What we're building
 
-**Phylax** (working name, previously Homeward, see "Naming" below) is an iOS-first safety app for college students (18+). Friend groups plan a night out, check in on each other, optionally share live location, send an SOS to the group and an emergency contact, and get home with a prefilled ride-hail link.
+**Homeward** (working name, see "Naming" below) is an iOS-first safety app for college students (18+). Friend groups plan a night out, check in on each other, optionally share live location, send an SOS to the group and an emergency contact, and get home with a prefilled ride-hail link.
 
 MVP features (nothing else without approval):
 1. Accounts, friends, and night-out invites (host + co-hosts; host approves invites from others). No standing crews/groups: the night out is the group.
@@ -92,7 +92,7 @@ These override convenience. If a task conflicts with one, stop and ask.
 ## Feature rules
 
 **Check-ins**
-- Defaults: 45-60 minute interval, 5-minute grace period, one snooze per session.
+- Defaults: 45-minute interval (a host or co-host can pick 15 minutes to 2 hours, in 5-minute steps), 5-minute grace period, one snooze per session.
 - Escalation order: reminder push, louder reminder, the rest of the night out notified with last known location.
 
 **SOS**
@@ -176,7 +176,7 @@ supabase functions serve
 
 ## Open decisions (delete when resolved)
 
-- App name: **Phylax** (working name, renamed from Homeward 2026-11-24; trademark/App Store check pending)
+- App name: **Homeward** (working name; briefly Phylax 2026-11-24 to 11-26; trademark/App Store check pending)
 - Backend final choice: Supabase (assumed) vs Firebase
 - Minimum age: 18+ (assumed)
 - Campus: **LSU only at launch**, multi-campus-ready data model (decided)

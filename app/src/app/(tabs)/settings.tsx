@@ -23,6 +23,7 @@ import {
   type AvatarColor,
 } from '@/features/profile/format';
 import { pickProfilePhoto } from '@/features/profile/pick-photo';
+import { useMyPhotoUrl } from '@/features/profile/use-my-photo';
 import { useTheme } from '@/hooks/use-theme';
 import { api, toApiError, type Campus } from '@/services';
 
@@ -34,7 +35,6 @@ export default function SettingsScreen() {
   const [bio, setBio] = useState(profile?.bio ?? '');
   const savedColor = isAvatarColor(profile?.avatar_color) ? profile.avatar_color : null;
   const [color, setColor] = useState<AvatarColor | null>(savedColor);
-  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [campusId, setCampusId] = useState<string | null>(profile?.campus_id ?? null);
   const [campuses, setCampuses] = useState<Campus[]>([]);
@@ -46,20 +46,8 @@ export default function SettingsScreen() {
     api.profiles.listCampuses().then(setCampuses, (e: unknown) => setError(toApiError(e).message));
   }, []);
 
-  // A short-lived link to your own photo.
   const photoPath = profile?.avatar_path ?? null;
-  useEffect(() => {
-    let live = true;
-    api.profiles.photoUrl(photoPath).then(
-      (url) => {
-        if (live) setPhotoUrl(url);
-      },
-      () => undefined,
-    );
-    return () => {
-      live = false;
-    };
-  }, [photoPath]);
+  const photoUrl = useMyPhotoUrl(photoPath);
 
   const nameDirty = name.trim() !== (profile?.display_name ?? '') || campusId !== profile?.campus_id;
   const detailsDirty = normalizeBio(bio) !== (profile?.bio ?? null) || color !== savedColor;

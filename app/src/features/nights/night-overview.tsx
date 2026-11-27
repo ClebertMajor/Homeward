@@ -1,29 +1,33 @@
-// Night tab: the night you're out on (or the next one), at a glance — who's checked in,
-// a quick "I'm OK", the map, a ride home, and help. The full night screen (map, sharing,
-// check-in settings, host tools) stays at /sessions/[id].
-import { router, useFocusEffect } from 'expo-router';
+// The night you're out on (or the next one), at a glance: who's checked in, a quick "I'm OK",
+// the map, a ride home, and help. Shown on Home whenever you're in a night out. The full night
+// screen (map, sharing, check-in settings, host tools) stays at /sessions/[id].
+import { router } from 'expo-router';
 import type { SymbolViewProps } from 'expo-symbols';
-import { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import { HeroCard, StatusDot } from '@/components/brand';
 import { Button } from '@/components/button';
 import { confirm } from '@/components/choose';
 import { Icon } from '@/components/icon';
 import { Avatar, IconTile, Row, Section } from '@/components/list';
-import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing, TapTarget } from '@/constants/theme';
 import { useAuth } from '@/features/auth/auth-provider';
 import { checkInTone, groupCheckInTitle, isDueSoon, myCountdown, personCheckInLabel } from '@/features/checkins/format';
 import { syncReminder } from '@/features/checkins/reminders';
-import { formatAge, REFRESH_INTERVAL_MS } from '@/features/location/sharing';
+import { formatAge } from '@/features/location/sharing';
 import { MAX_PEOPLE, nightActions } from '@/features/nights/format';
 import { formatTime, formatWhen } from '@/features/plans/format';
 import { getHome } from '@/features/rides/get-home-button';
-import { useFocusLoad } from '@/hooks/use-focus-load';
 import { useTheme } from '@/hooks/use-theme';
-import { api, toApiError, type SessionParticipant } from '@/services';
+import { api, toApiError, type NightSummary, type SessionParticipant, type SosAlert } from '@/services';
+
+/** The night Home focuses on: the live one, else the soonest planned one. */
+export function currentNight(nights: NightSummary[]): NightSummary | null {
+  // listMine is live first, then soonest.
+  return nights.find((n) => n.status === 'active') ?? nights.find((n) => n.status === 'scheduled') ?? null;
+}
 
 function openNight(id: string) {
   router.push({ pathname: '/sessions/[id]', params: { id } });
@@ -83,72 +87,19 @@ function ActionRow({
   );
 }
 
-export default function NightTab() {
+type Props = {
+  night: NightSummary;
+  participants: SessionParticipant[];
+  openSos: SosAlert[];
+  reload: () => Promise<unknown>;
+};
+
+export function NightOverview({ night, participants, openSos, reload }: Props) {
   const theme = useTheme();
   const { user } = useAuth();
   const [busy, setBusy] = useState(false);
 
-  const load = useCallback(async () => {
-    const nights = await api.sessions.listMine();
-    // listMine is live first, then soonest.
-    const night = nights.find((n) => n.status === 'active') ?? nights.find((n) => n.status === 'scheduled') ?? null;
-    if (!night) return { night: null, participants: [], openSos: [] };
-    const [participants, openSos] = await Promise.all([
-      api.sessions.listParticipants(night.id),
-      // An SOS must never stop the night from loading.
-      night.status === 'active' ? api.sos.listOpen(night.id).catch(() => []) : Promise.resolve([]),
-    ]);
-    return { night, participants, openSos };
-  }, []);
-  const { data, error, loading, reload } = useFocusLoad(load);
-
-  const live = data?.night?.status === 'active';
-  useFocusEffect(
-    useCallback(() => {
-      if (!live) return;
-      const timer = setInterval(() => void reload(), REFRESH_INTERVAL_MS);
-      return () => clearInterval(timer);
-    }, [live, reload]),
-  );
-
-  if (!data) {
-    return (
-      <Screen sky inTabs hasHeader>
-        {loading ? <ActivityIndicator color={theme.textSecondary} accessibilityLabel="Loading" /> : null}
-        {error ? (
-          <View style={styles.block}>
-            <ThemedText themeColor="dangerText">{error}</ThemedText>
-            <Button label="Try again" variant="secondary" onPress={() => void reload()} />
-          </View>
-        ) : null}
-      </Screen>
-    );
-  }
-
-  const { night, participants, openSos } = data;
-
-  if (!night) {
-    return (
-      <Screen sky inTabs hasHeader centered onRefresh={reload}>
-        <View style={styles.empty}>
-          <View style={[styles.emptyHalo, { backgroundColor: theme.primarySoft }]}>
-            <IconTile name="person.2.fill" size={52} />
-          </View>
-          <ThemedText type="heading" accessibilityRole="header" style={styles.center}>
-            Nothing planned
-          </ThemedText>
-          <ThemedText themeColor="textSecondary" style={styles.center}>
-            Plan a night or join one with a code.
-          </ThemedText>
-          <View style={styles.emptyActions}>
-            <Button label="Plan a night out" icon="plus" onPress={() => router.push('/plans/new')} />
-            <Button label="Join with a code" icon="ticket" variant="secondary" onPress={() => router.push('/join')} />
-          </View>
-        </View>
-      </Screen>
-    );
-  }
-
+  const live = night.status === 'active';
   const me = participants.find((p) => p.userId === user?.id) ?? null;
   const can = nightActions(night.status, me?.role ?? null);
   const nightId = night.id;
@@ -173,7 +124,7 @@ export default function NightTab() {
     setBusy(true);
     try {
       const next = await api.checkIns.checkIn(nightId);
-      await syncReminder({ sessionId: nightId, title: night?.plan.title ?? '', dueAt: next.toISOString() });
+      await syncReminder({ sessionId: nightId, title: night.plan.title, dueAt: next.toISOString() });
     } catch (e) {
       Alert.alert('That didn’t work', toApiError(e).message);
     } finally {
@@ -191,7 +142,7 @@ export default function NightTab() {
     : `Planned for ${formatWhen(night.plan.starts_at)}${night.plan.place_name ? ` at ${night.plan.place_name}` : ''}.`;
 
   return (
-    <Screen sky inTabs hasHeader onRefresh={reload}>
+    <View style={styles.block}>
       <View style={styles.titleRow}>
         <View style={styles.flex}>
           <ThemedText type="eyebrow" themeColor="primaryText">
@@ -249,6 +200,7 @@ export default function NightTab() {
             icon={live ? 'map' : 'calendar'}
             variant="inverse"
             onPress={() => openNight(nightId)}
+            accessibilityHint={live ? 'Map, location sharing and check-in settings' : undefined}
           />
         )}
       </HeroCard>
@@ -278,12 +230,10 @@ export default function NightTab() {
       </Section>
 
       <View style={styles.block}>
-        <ActionRow
-          title={live ? 'Group location' : 'Night details'}
-          subtitle={live ? 'See where everyone is' : 'People and invites'}
-          icon={live ? 'mappin.and.ellipse' : 'list.bullet'}
-          onPress={() => openNight(nightId)}
-        />
+        {/* Live nights open the map from the green card's "Open the night". */}
+        {!live ? (
+          <ActionRow title="Night details" subtitle="People and invites" icon="list.bullet" onPress={() => openNight(nightId)} />
+        ) : null}
         <ActionRow
           title="Get home safely"
           subtitle="Uber or Lyft"
@@ -340,14 +290,13 @@ export default function NightTab() {
           ) : null}
         </Section>
       ) : null}
-    </Screen>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1, gap: 2 },
   block: { gap: Spacing.three },
-  center: { textAlign: 'center' },
   titleRow: { flexDirection: 'row', alignItems: 'flex-end', gap: Spacing.three },
   iconButton: { width: TapTarget - 12, height: TapTarget - 12, alignItems: 'center', justifyContent: 'center' },
   sos: {
@@ -375,7 +324,4 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     minHeight: TapTarget + 16,
   },
-  empty: { alignItems: 'center', gap: Spacing.three },
-  emptyHalo: { width: 104, height: 104, borderRadius: 52, alignItems: 'center', justifyContent: 'center' },
-  emptyActions: { alignSelf: 'stretch', gap: Spacing.three, paddingTop: Spacing.three },
 });

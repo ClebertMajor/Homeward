@@ -20,7 +20,7 @@ const MESSAGES: Record<string, string> = {
   snooze_used: 'You already used your snooze tonight. Tap “I’m OK” instead.',
   check_in_missed: 'Your night was already told you missed a check-in. Tap “I’m OK” so they know you’re fine.',
   check_ins_off: 'Check-ins are off for you right now.',
-  invalid_check_in_interval: 'Pick 45 to 60 minutes.',
+  invalid_check_in_interval: 'Pick 15 minutes to 2 hours.',
   invalid_role_change: 'That role change isn’t allowed.',
   not_in_night: 'That person isn’t in this night anymore.',
   profile_not_found: 'We couldn’t find your profile.',

@@ -1,3 +1,5 @@
+// Home. When you're in a night out (live or planned), Home is that night: who's checked in,
+// "I'm OK", the map, a ride home and help. Otherwise it's invites and ways to start a night.
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
@@ -11,9 +13,12 @@ import { Radius, Spacing, TapTarget } from '@/constants/theme';
 import { useAuth } from '@/features/auth/auth-provider';
 import { syncAllReminders } from '@/features/checkins/reminders';
 import { useLocationSharing } from '@/features/location/location-sharing-provider';
+import { REFRESH_INTERVAL_MS } from '@/features/location/sharing';
 import { NightCard } from '@/features/nights/night-card';
+import { currentNight, NightOverview } from '@/features/nights/night-overview';
 import { formatWhen } from '@/features/plans/format';
-import { GetHomeButton } from '@/features/rides/get-home-button';
+import { isAvatarColor } from '@/features/profile/format';
+import { useMyPhotoUrl } from '@/features/profile/use-my-photo';
 import { useFocusLoad } from '@/hooks/use-focus-load';
 import { useTheme } from '@/hooks/use-theme';
 import { api, type InviteForMe } from '@/services';
@@ -39,6 +44,7 @@ export default function HomeScreen() {
   const theme = useTheme();
   const { profile } = useAuth();
   const sharing = useLocationSharing();
+  const photoUrl = useMyPhotoUrl(profile?.avatar_path);
   const load = useCallback(async () => {
     const [nights, invites, friends] = await Promise.all([
       api.sessions.listMine(),
@@ -51,25 +57,36 @@ export default function HomeScreen() {
         .filter((n) => n.status === 'active')
         .map((n) => ({ sessionId: n.id, title: n.plan.title, dueAt: n.myCheckInDueAt })),
     );
-    return { nights, invites, friendRequests: friends.incoming.length };
+    const night = currentNight(nights);
+    const [participants, openSos] = night
+      ? await Promise.all([
+          api.sessions.listParticipants(night.id),
+          // An SOS must never stop the night from loading.
+          night.status === 'active' ? api.sos.listOpen(night.id).catch(() => []) : Promise.resolve([]),
+        ])
+      : [[], []];
+    return { nights, invites, friendRequests: friends.incoming.length, night, participants, openSos };
   }, []);
   const { data, error, loading, reload } = useFocusLoad(load);
 
+  // A live night refreshes faster so check-ins and SOS show up quickly.
+  const live = data?.night?.status === 'active';
   useFocusEffect(
     useCallback(() => {
-      const timer = setInterval(() => void reload(), POLL_MS);
+      const timer = setInterval(() => void reload(), live ? REFRESH_INTERVAL_MS : POLL_MS);
       return () => clearInterval(timer);
-    }, [reload]),
+    }, [live, reload]),
   );
 
+  const night = data?.night ?? null;
   const actions = (
     <>
       <Button label="Plan a night out" icon="moon.stars.fill" onPress={() => router.push('/plans/new')} />
       <Button label="Join with a code" icon="ticket" variant="secondary" onPress={() => router.push('/join')} />
-      {data?.nights.some((n) => n.status === 'active') ? <GetHomeButton /> : null}
     </>
   );
   const empty = data && data.nights.length === 0 && data.invites.length === 0;
+  const otherNights = (data?.nights ?? []).filter((n) => n.id !== night?.id);
   // Who can see you, by night (you can only share in a live night you're in).
   const sharingNights = (data?.nights ?? []).filter((n) => sharing.sharingSessionIds.includes(n.id));
   const sharingWith =
@@ -77,18 +94,27 @@ export default function HomeScreen() {
   const today = new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
 
   return (
-    <Screen sky inTabs hasHeader onRefresh={reload} footer={data && !empty ? actions : undefined}>
-      <View style={styles.greeting}>
-        <View style={styles.flex}>
-          <ThemedText type="eyebrow" themeColor="textSecondary">
-            {today}
-          </ThemedText>
-          <ThemedText type="title" accessibilityRole="header">
-            {profile ? `Hey, ${profile.display_name}.` : 'Hey there.'}
-          </ThemedText>
+    <Screen sky inTabs hasHeader onRefresh={reload} footer={data && !empty && !night ? actions : undefined}>
+      {!night ? (
+        <View style={styles.greeting}>
+          <View style={styles.flex}>
+            <ThemedText type="eyebrow" themeColor="textSecondary">
+              {today}
+            </ThemedText>
+            <ThemedText type="title" accessibilityRole="header">
+              {profile ? `Hey, ${profile.display_name}.` : 'Hey there.'}
+            </ThemedText>
+          </View>
+          {profile ? (
+            <Avatar
+              name={profile.display_name}
+              size={44}
+              color={isAvatarColor(profile.avatar_color) ? profile.avatar_color : null}
+              photoUrl={photoUrl}
+            />
+          ) : null}
         </View>
-        {profile ? <Avatar name={profile.display_name} size={44} /> : null}
-      </View>
+      ) : null}
 
       {sharing.sharingSessionIds.length > 0 ? (
         // Slim bar: who can see you + one-tap stop (CLAUDE.md misuse rules).
@@ -149,17 +175,26 @@ export default function HomeScreen() {
         </Section>
       ) : null}
 
-      {data && data.nights.length > 0 ? (
+      {data && night ? (
+        <NightOverview night={night} participants={data.participants} openSos={data.openSos} reload={reload} />
+      ) : null}
+
+      {data && otherNights.length > 0 ? (
         <View style={styles.block}>
-          <View>
-            <ThemedText type="heading" accessibilityRole="header">
-              Coming up
-            </ThemedText>
-          </View>
-          {data.nights.map((n) => (
+          <ThemedText type="heading" accessibilityRole="header">
+            {night ? 'Also coming up' : 'Coming up'}
+          </ThemedText>
+          {otherNights.map((n) => (
             <NightCard key={n.id} night={n} onPress={() => openNight(n.id)} />
           ))}
         </View>
+      ) : null}
+
+      {night ? (
+        <Section>
+          <Row title="Plan another night" icon="moon.stars.fill" onPress={() => router.push('/plans/new')} />
+          <Row title="Join with a code" icon="ticket" onPress={() => router.push('/join')} />
+        </Section>
       ) : null}
 
       {empty ? (

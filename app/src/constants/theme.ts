@@ -1,7 +1,7 @@
 /**
  * Semantic color tokens. Screens use these names, never raw hex values.
  *
- * Palette: the Phylax brand sheet (docs: Phylax_LAM_UIUX.pdf, "Our color palette").
+ * Palette: the brand sheet (docs: Phylax_LAM_UIUX.pdf, "Our color palette").
  * Light mode follows the hi-fi screens; dark mode is a matching deep-green theme for
  * use at night, outdoors, with a dimmed screen.
  *

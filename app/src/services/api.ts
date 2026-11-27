@@ -149,8 +149,11 @@ export interface CheckInsApi {
   /** Once per night, +15 minutes. Returns your new due time. */
   snooze(sessionId: string): Promise<Date>;
   setEnabled(sessionId: string, enabled: boolean): Promise<void>;
-  /** Host/co-host: 45-60 minutes. */
-  setInterval(sessionId: string, minutes: number): Promise<void>;
+  /**
+   * Host/co-host: 15-120 minutes, 5-minute steps. Restarts running timers that aren't late yet.
+   * Returns your own new due time (null if you have no running timer).
+   */
+  setInterval(sessionId: string, minutes: number): Promise<Date | null>;
 }
 
 // ---------------------------------------------------------------------------
