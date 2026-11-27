@@ -4,6 +4,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { ScrollView } from 'react-native-gesture-handler';
 
+import { Avatar } from '@/components/list';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing, TapTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -21,17 +22,6 @@ type Props = {
   /** Options for someone else (not you). */
   onOptions: (userId: string) => void;
 };
-
-function initials(name: string): string {
-  return (
-    name
-      .trim()
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((p) => p.charAt(0).toUpperCase())
-      .join('') || '?'
-  );
-}
 
 function statusLine(state: LocationSharingState, seen: string | undefined, live: boolean): string {
   if (!live) return 'In';
@@ -75,10 +65,9 @@ export function PeopleStrip({ people, myUserId, lastSeen, live, onFocus, onOptio
               if (e.nativeEvent.actionName === 'options') options?.();
             }}
             style={({ pressed }) => [styles.person, { opacity: pressed ? 0.7 : 1 }]}>
-            <View style={[styles.avatar, { borderColor: ring, backgroundColor: theme.surfaceRaised }]}>
-              <ThemedText type="smallBold" allowFontScaling={false}>
-                {initials(p.displayName)}
-              </ThemedText>
+            {/* Ring = status; inside it, their photo or chosen color. */}
+            <View style={[styles.avatar, { borderColor: ring }]}>
+              <Avatar name={p.displayName} size={44} color={p.avatarColor} photoUrl={p.photoUrl} />
             </View>
             <ThemedText type="small" numberOfLines={1} style={styles.label}>
               {name}
