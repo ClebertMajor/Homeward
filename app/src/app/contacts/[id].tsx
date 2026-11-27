@@ -1,7 +1,7 @@
 // One emergency contact: status, resend / remove, and (demo mode) the texts they'd get,
 // with buttons to reply as them. Demo replies go through the same server handler a real
 // text reply will, and are refused once real texting is on.
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
 
@@ -16,6 +16,7 @@ import { formatTime } from '@/features/plans/format';
 import { useFocusLoad } from '@/hooks/use-focus-load';
 import { useTheme } from '@/hooks/use-theme';
 import { api, toApiError, type ContactStatus } from '@/services';
+import { Features } from '@/config/features';
 
 /** Which replies make sense for each status. */
 function repliesFor(status: ContactStatus): string[] {
@@ -29,7 +30,7 @@ function repliesFor(status: ContactStatus): string[] {
   }
 }
 
-export default function ContactScreen() {
+function ContactScreen() {
   const theme = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [busy, setBusy] = useState<string | null>(null);
@@ -165,3 +166,8 @@ const styles = StyleSheet.create({
   ours: { alignSelf: 'flex-start', borderBottomLeftRadius: Radius.sm },
   theirs: { alignSelf: 'flex-end', borderBottomRightRadius: Radius.sm },
 });
+
+/** Emergency contacts are switched off (see config/features.ts): old links go Home. */
+export default function ContactScreenGate() {
+  return Features.emergencyContacts ? <ContactScreen /> : <Redirect href="/" />;
+}

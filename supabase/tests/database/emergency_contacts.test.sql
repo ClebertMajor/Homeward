@@ -1,7 +1,20 @@
 -- Emergency contacts (M5): consent, STOP, who gets texted, tracking links.
 -- The core promise: pending and opted-out contacts provably receive nothing.
+--
+-- The feature is switched off for now (20261126020000_hide_emergency_contacts.sql; see
+-- contacts_hidden.test.sql). These tests switch it back on inside this transaction, so the
+-- texting logic stays tested for when it returns. Everything is rolled back at the end.
 begin;
 select plan(65);
+
+alter table public.sos_alerts enable trigger sos_alerts_text_contacts;
+alter table public.sos_alerts enable trigger sos_alerts_text_contacts_ended;
+alter table public.notifications enable trigger notifications_missed_text_contacts;
+grant execute on function
+  public.add_emergency_contact(text, text),
+  public.resend_contact_consent(uuid),
+  public.demo_contact_reply(uuid, text)
+to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Helpers (same as sos.test.sql)

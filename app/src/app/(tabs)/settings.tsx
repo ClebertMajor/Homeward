@@ -12,6 +12,7 @@ import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
+import { Features } from '@/config/features';
 import { useAuth } from '@/features/auth/auth-provider';
 import { useLocationSharing } from '@/features/location/location-sharing-provider';
 import {
@@ -227,7 +228,9 @@ export default function SettingsScreen() {
       </View>
 
       <Section title="Safety">
-        <Row title="Emergency contacts" icon="person.crop.circle.badge.exclamationmark" onPress={() => router.push('/contacts')} />
+        {Features.emergencyContacts ? (
+          <Row title="Emergency contacts" icon="person.crop.circle.badge.exclamationmark" onPress={() => router.push('/contacts')} />
+        ) : null}
         <Row title="Home" subtitle="Used for rides home" icon="house" onPress={() => router.push('/home-place')} />
       </Section>
 

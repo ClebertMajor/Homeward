@@ -1,5 +1,5 @@
 // Add an emergency contact. They get a consent text right away.
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -10,8 +10,9 @@ import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { normalizeUsPhone } from '@/features/contacts/format';
 import { api, toApiError } from '@/services';
+import { Features } from '@/config/features';
 
-export default function NewContactScreen() {
+function NewContactScreen() {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -60,3 +61,8 @@ export default function NewContactScreen() {
 const styles = StyleSheet.create({
   block: { gap: Spacing.three },
 });
+
+/** Emergency contacts are switched off (see config/features.ts): old links go Home. */
+export default function NewContactScreenGate() {
+  return Features.emergencyContacts ? <NewContactScreen /> : <Redirect href="/" />;
+}

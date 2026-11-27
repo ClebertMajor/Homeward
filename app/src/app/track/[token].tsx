@@ -2,7 +2,7 @@
 // last updated, and who's responding. No sign-in; the token is the key. Shows nothing
 // for unknown or expired links, and no location once the SOS is over.
 // (In the demo this opens in the app; the M7 web page will show the same thing.)
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Redirect, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect } from 'react';
 import { ActivityIndicator, Alert, Linking, StyleSheet, View } from 'react-native';
 
@@ -18,10 +18,11 @@ import { batteryLabel, replyLine } from '@/features/sos/format';
 import { useFocusLoad } from '@/hooks/use-focus-load';
 import { useTheme } from '@/hooks/use-theme';
 import { api } from '@/services';
+import { Features } from '@/config/features';
 
 const REFRESH_MS = 15_000;
 
-export default function TrackingScreen() {
+function TrackingScreen() {
   const theme = useTheme();
   const { token } = useLocalSearchParams<{ token: string }>();
   const load = useCallback(() => api.tracking.info(token), [token]);
@@ -129,3 +130,8 @@ const styles = StyleSheet.create({
   card: { gap: Spacing.two, padding: Spacing.four, borderRadius: Radius.lg, borderWidth: 2 },
   map: { height: 260, borderRadius: Radius.lg, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth },
 });
+
+/** Emergency contacts are switched off (see config/features.ts): old links go Home. */
+export default function TrackingScreenGate() {
+  return Features.emergencyContacts ? <TrackingScreen /> : <Redirect href="/" />;
+}

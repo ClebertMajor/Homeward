@@ -1,5 +1,5 @@
 // Emergency contacts: who gets a text if you send an SOS (only after they reply YES).
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
 
@@ -13,10 +13,11 @@ import { displayPhone, statusLabel } from '@/features/contacts/format';
 import { useFocusLoad } from '@/hooks/use-focus-load';
 import { useTheme } from '@/hooks/use-theme';
 import { api, toApiError } from '@/services';
+import { Features } from '@/config/features';
 
 const MAX_CONTACTS = 5;
 
-export default function ContactsScreen() {
+function ContactsScreen() {
   const theme = useTheme();
   const { profile, refreshProfile } = useAuth();
   const [busy, setBusy] = useState(false);
@@ -117,3 +118,8 @@ export default function ContactsScreen() {
 const styles = StyleSheet.create({
   demo: { gap: Spacing.one, padding: Spacing.three, borderRadius: Radius.md, borderWidth: StyleSheet.hairlineWidth },
 });
+
+/** Emergency contacts are switched off (see config/features.ts): old links go Home. */
+export default function ContactsScreenGate() {
+  return Features.emergencyContacts ? <ContactsScreen /> : <Redirect href="/" />;
+}
