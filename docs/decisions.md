@@ -10,6 +10,13 @@ driving off without someone needs an explicit choice and tells them and the nigh
 "Start driving" puts the driver and riders into heading home ("Riding with Maya") with the
 driver's ETA, reusing the existing ETA ladder. Tables session_drivers / session_riders
 (RLS: people in the night), deleted when the night ends. Built DB first, app second.
+## 2026-11-26 — Activity tab
+One place for what needs you (invites, join requests for nights you host, friend
+requests) and what happened in nights you're in (SOS, replies, check-ins, heading home).
+Built from existing data: your own rows in `notifications` (RLS: recipient only), which
+are deleted when the night ends, so Activity never becomes a history. No schema change.
+Unread badge is remembered on the phone only. Tabs: Home · Friends · SOS · Activity ·
+Profile (SOS centered). Invites and friend requests moved off Home to a one-line link.
 
 ## 2026-11-26 — Emergency contacts switched off (hidden, not deleted)
 Texting isn't set up (demo inbox only; real texts need Twilio + A2P 10DLC), so the
