@@ -27,6 +27,8 @@ function TabsWithBadge() {
       tabBar={(props) => <GlassTabBar {...props} />}
       screenOptions={{
         header: ({ options, route }) => <AppHeader title={options.title ?? route.name} />,
+        // The sky behind each tab screen runs up behind the header (see Screen's `sky`).
+        headerTransparent: true,
         sceneStyle: { backgroundColor: theme.background },
       }}>
       <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: tabIcon('house', 'house.fill') }} />

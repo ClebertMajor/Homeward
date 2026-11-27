@@ -75,7 +75,9 @@ function useProgress(): number {
   return progress;
 }
 
-export function SkyBackground() {
+/** `offsetTop`: where the sky's arc starts (below a see-through header), so the sun and moon
+ * sit clear of the title while their glow can spread up behind it. */
+export function SkyBackground({ offsetTop = 0 }: { offsetTop?: number }) {
   const theme = useTheme();
   const scheme = useColorScheme();
   const reduceMotion = useReducedMotion();
@@ -99,7 +101,7 @@ export function SkyBackground() {
 
   // Arc across the right half of the screen, so it stays clear of titles on the left.
   const left = width * 0.5 + (width * 0.5 - BODY - 24) * progress;
-  const top = ARC_LOW - (ARC_LOW - ARC_TOP) * Math.sin(Math.PI * progress);
+  const top = offsetTop + ARC_LOW - (ARC_LOW - ARC_TOP) * Math.sin(Math.PI * progress);
 
   const sunStyle = useAnimatedStyle(() => ({
     opacity: interpolate(phase.value, [0, 0.6], [1, 0], 'clamp'),
@@ -120,7 +122,7 @@ export function SkyBackground() {
             style={{
               position: 'absolute',
               left: width * star.x,
-              top: star.y,
+              top: offsetTop + star.y,
               width: star.s,
               height: star.s,
               borderRadius: star.s,

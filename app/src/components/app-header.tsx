@@ -14,7 +14,8 @@ export function AppHeader({ title }: { title: string }) {
     <View
       style={[
         styles.bar,
-        { paddingTop: insets.top + Spacing.two, backgroundColor: theme.background },
+        // See-through so the sky shows behind it; the title keeps its own pill background.
+        { paddingTop: insets.top + Spacing.two },
       ]}>
       <View style={[styles.titlePill, { backgroundColor: theme.surface, borderColor: theme.border }]}>
         <ThemedText type="defaultBold" style={styles.title} numberOfLines={1} accessibilityRole="header">
