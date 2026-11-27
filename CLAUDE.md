@@ -92,7 +92,7 @@ These override convenience. If a task conflicts with one, stop and ask.
 ## Feature rules
 
 **Check-ins**
-- Defaults: 45-60 minute interval, 5-minute grace period, one snooze per session.
+- Defaults: 45-minute interval (a host or co-host can pick 15 minutes to 2 hours, in 5-minute steps), 5-minute grace period, one snooze per session.
 - Escalation order: reminder push, louder reminder, the rest of the night out notified with last known location.
 
 **SOS**

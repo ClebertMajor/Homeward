@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
-import { choose } from '@/components/choose';
 import { Icon } from '@/components/icon';
 import { Row } from '@/components/list';
 import { ThemedText } from '@/components/themed-text';
@@ -12,7 +11,8 @@ import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { api, toApiError, type CheckInState } from '@/services';
 
-import { canSnooze, INTERVAL_CHOICES, intervalLabel, isDueSoon, myCountdown, SNOOZE_MINUTES } from './format';
+import { canSnooze, intervalLabel, isDueSoon, myCountdown, SNOOZE_MINUTES } from './format';
+import { IntervalPicker } from './interval-picker';
 import { registerForPush } from './push';
 import { askForReminders, remindersAllowed, syncReminder } from './reminders';
 
@@ -40,6 +40,7 @@ export function CheckInCard({ sessionId, title, state, canSetInterval, intervalM
   const now = useNow();
   const [busy, setBusy] = useState<'ok' | 'snooze' | 'toggle' | 'interval' | null>(null);
   const [allowed, setAllowed] = useState<boolean | null>(null);
+  const [pickingInterval, setPickingInterval] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -130,16 +131,8 @@ export function CheckInCard({ sessionId, title, state, canSetInterval, intervalM
             title="How often"
             detail={intervalLabel(intervalMinutes)}
             icon="clock.arrow.circlepath"
-            onPress={() =>
-              choose(
-                'Check in how often?',
-                INTERVAL_CHOICES.map((m) => ({
-                  label: intervalLabel(m),
-                  onPress: () => void run('interval', () => api.checkIns.setInterval(sessionId, m)),
-                })),
-                'Applies from each person’s next check-in.',
-              )
-            }
+            onPress={() => setPickingInterval(true)}
+            accessibilityHint="Opens a wheel to pick 15 minutes to 2 hours"
           />
         ) : (
           <Row title="How often" detail={intervalLabel(intervalMinutes)} icon="clock.arrow.circlepath" />
@@ -156,6 +149,17 @@ export function CheckInCard({ sessionId, title, state, canSetInterval, intervalM
           accessibilityHint={state.enabled ? 'Your night will see that check-ins are off for you' : undefined}
         />
       </View>
+
+      {canSetInterval && pickingInterval ? (
+        <IntervalPicker
+          value={intervalMinutes}
+          onCancel={() => setPickingInterval(false)}
+          onDone={(m) => {
+            setPickingInterval(false);
+            if (m !== intervalMinutes) void run('interval', () => api.checkIns.setInterval(sessionId, m));
+          }}
+        />
+      ) : null}
     </View>
   );
 }

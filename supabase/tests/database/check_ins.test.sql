@@ -1,6 +1,6 @@
 -- Check-ins (M4): timers, the escalation ladder, idempotency, snooze, opting out, cleanup.
 begin;
-select plan(51);
+select plan(59);
 
 -- ---------------------------------------------------------------------------
 -- Helpers
@@ -212,8 +212,24 @@ select pg_temp.as_user(pg_temp.id('b'));
 select throws_ok(format($$select public.set_check_in_interval(%L, 60)$$, pg_temp.id('n')), '42501', 'not_allowed',
   'a member cannot change the interval');
 select pg_temp.as_user(pg_temp.id('host'));
-select throws_ok(format($$select public.set_check_in_interval(%L, 30)$$, pg_temp.id('n')), '22023', 'invalid_check_in_interval',
-  'the interval must be 45-60 minutes');
+select throws_ok(format($$select public.set_check_in_interval(%L, 10)$$, pg_temp.id('n')), '22023', 'invalid_check_in_interval',
+  'the interval can''t be under 15 minutes');
+select throws_ok(format($$select public.set_check_in_interval(%L, 125)$$, pg_temp.id('n')), '22023', 'invalid_check_in_interval',
+  'the interval can''t be over 2 hours');
+select throws_ok(format($$select public.set_check_in_interval(%L, 47)$$, pg_temp.id('n')), '22023', 'invalid_check_in_interval',
+  'the interval moves in 5-minute steps');
+select throws_ok(format($$select public.set_check_in_interval(%L, null)$$, pg_temp.id('n')), '22023', 'invalid_check_in_interval',
+  'the interval can''t be blank');
+select lives_ok(format($$select public.set_check_in_interval(%L, 15)$$, pg_temp.id('n')), 'the host can set 15 minutes');
+select lives_ok(format($$select public.set_check_in_interval(%L, 120)$$, pg_temp.id('n')), 'the host can set 2 hours');
+select pg_temp.as_admin();
+select throws_ok(format($$update public.sessions set check_in_interval_minutes = 130 where id = %L$$, pg_temp.id('n')),
+  '23514', null, 'the table itself rejects intervals over 2 hours');
+select pg_temp.as_user(pg_temp.id('host'));
+select lives_ok(format($$select public.set_check_in_interval(%L, 15)$$, pg_temp.id('n')), 'the host can set 15 minutes');
+select pg_temp.as_user(pg_temp.id('a'));
+select ok(pg_temp.near(public.check_in(pg_temp.id('n')), now() + interval '15 minutes'), 'a 15-minute interval applies at the next check-in');
+select pg_temp.as_user(pg_temp.id('host'));
 select lives_ok(format($$select public.set_check_in_interval(%L, 60)$$, pg_temp.id('n')), 'the host can set 60 minutes');
 select pg_temp.as_user(pg_temp.id('a'));
 select ok(pg_temp.near(public.check_in(pg_temp.id('n')), now() + interval '60 minutes'), 'the new interval applies at the next check-in');

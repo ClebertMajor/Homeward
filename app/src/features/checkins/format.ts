@@ -2,7 +2,14 @@
 // describe them. Keep in step with supabase/migrations/*_check_ins.sql.
 import type { CheckInState } from '@/services/api';
 
-export const INTERVAL_CHOICES = [45, 50, 55, 60] as const;
+/** Interval a host can pick: 15 minutes to 2 hours in 5-minute steps (server enforces the same). */
+export const INTERVAL_MIN = 15;
+export const INTERVAL_MAX = 120;
+export const INTERVAL_STEP = 5;
+export const INTERVAL_CHOICES: readonly number[] = Array.from(
+  { length: (INTERVAL_MAX - INTERVAL_MIN) / INTERVAL_STEP + 1 },
+  (_, i) => INTERVAL_MIN + i * INTERVAL_STEP,
+);
 export const GRACE_MINUTES = 5;
 export const NIGHT_TOLD_AFTER_MINUTES = 10;
 export const SNOOZE_MINUTES = 15;
@@ -51,8 +58,20 @@ export function canSnooze(state: CheckInState): boolean {
   return state.enabled && state.dueAt !== null && !state.snoozeUsed && state.stage < 3;
 }
 
+/** "45 min", "1 hour", "1 hr 15 min", "2 hours" (wheel rows). */
+export function durationLabel(minutesValue: number): string {
+  const h = Math.floor(minutesValue / 60);
+  const m = minutesValue % 60;
+  if (h === 0) return `${m} min`;
+  if (m === 0) return h === 1 ? '1 hour' : `${h} hours`;
+  return `${h} hr ${m} min`;
+}
+
+/** "Every 45 minutes", "Every hour", "Every 1 hr 15 min", "Every 2 hours". */
 export function intervalLabel(minutesValue: number): string {
-  return `Every ${minutesValue} minutes`;
+  if (minutesValue < 60) return `Every ${minutesValue} minutes`;
+  if (minutesValue === 60) return 'Every hour';
+  return `Every ${durationLabel(minutesValue)}`;
 }
 
 /** The night's check-in picture for the group card: "3 of 3 are checked in", "Maya missed a check-in". */

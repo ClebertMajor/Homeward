@@ -4,6 +4,8 @@ import {
   canSnooze,
   checkInTone,
   groupCheckInTitle,
+  durationLabel,
+  INTERVAL_CHOICES,
   intervalLabel,
   isDueSoon,
   myCountdown,
@@ -80,6 +82,24 @@ describe('canSnooze', () => {
 
 it('labels intervals', () => {
   expect(intervalLabel(45)).toBe('Every 45 minutes');
+  expect(intervalLabel(60)).toBe('Every hour');
+  expect(intervalLabel(75)).toBe('Every 1 hr 15 min');
+  expect(intervalLabel(120)).toBe('Every 2 hours');
+});
+
+test('durationLabel reads like a clock wheel row', () => {
+  expect(durationLabel(15)).toBe('15 min');
+  expect(durationLabel(60)).toBe('1 hour');
+  expect(durationLabel(95)).toBe('1 hr 35 min');
+  expect(durationLabel(120)).toBe('2 hours');
+});
+
+test('interval choices match the server: 15 to 120 in 5-minute steps', () => {
+  expect(INTERVAL_CHOICES[0]).toBe(15);
+  expect(INTERVAL_CHOICES[INTERVAL_CHOICES.length - 1]).toBe(120);
+  expect(INTERVAL_CHOICES).toHaveLength(22);
+  expect(INTERVAL_CHOICES.every((m) => m % 5 === 0)).toBe(true);
+  expect(INTERVAL_CHOICES).toContain(45);
 });
 
 describe('groupCheckInTitle', () => {
