@@ -14,6 +14,7 @@ MVP features (nothing else without approval):
 4. Location sharing (opt-in, expires with the session)
 5. SOS alert (push to the night out's people). Emergency contact texts with a tracking link are built but **switched off** until real texting is set up (see "Emergency contacts").
 6. Ride deep links (Uber/Lyft, destination prefilled)
+7. Designated drivers (seats, "I'm in the car" check-in for riders, nobody left behind, hands off to heading home). Added 2026-11-26.
 
 Out of scope for MVP: in-app chat, venue ratings, in-app ride booking, fall/stationary detection, audio recording, Android, location history.
 
@@ -110,6 +111,14 @@ These override convenience. If a task conflicts with one, stop and ask.
 - Prefill destination with the user's saved Home address (dorm-friendly: building/name plus coordinates).
 - Add Uber/Lyft URL schemes to `LSApplicationQueriesSchemes` (via `ios.infoPlist` in `app.config.ts`); fall back to web links if not installed.
 - **Verify current link formats in Uber's and Lyft's official developer docs before implementing.** Do not rely on memory.
+
+**Designated drivers**
+- "Designated driver" is a volunteer label. Never say or imply someone is sober or OK to drive; the app doesn't check. No drinking questions.
+- Riders check in with "I'm in the car" (the driver can mark them in). 10 minutes after "Leaving soon", anyone still not in the car is reported to the driver and the night (server-side).
+- Driving off with someone not in the car needs an explicit "leave without them", which tells that rider and the night.
+- The driver must never need their phone while driving: "Start driving" hands everyone in the car to heading home, and riders tap "I'm home" themselves.
+- No new location data: the car's location is only the driver's own opt-in sharing.
+- Flag for a lawyer before launch: liability of organizing rides.
 
 ## Code conventions
 
