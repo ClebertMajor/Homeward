@@ -144,7 +144,7 @@ export default function NightScreen() {
   const mapPeople: MapPerson[] = participants.flatMap((p) => {
     const point = pointsByUser.get(p.userId);
     return point
-      ? [{ userId: p.userId, name: p.displayName, latitude: point.latitude, longitude: point.longitude, recordedAt: point.recordedAt, isMe: p.userId === user?.id }]
+      ? [{ userId: p.userId, name: p.displayName, latitude: point.latitude, longitude: point.longitude, recordedAt: point.recordedAt, isMe: p.userId === user?.id, avatarColor: p.avatarColor, photoUrl: p.photoUrl }]
       : [];
   });
 
@@ -379,7 +379,7 @@ export default function NightScreen() {
           {participants.length > 0 ? (
             <Section title="Who’s going">
               {participants.map((p) => (
-                <Row key={p.userId} title={p.displayName} detail={p.role === 'member' ? undefined : roleLabel(p.role)} leading={<Avatar name={p.displayName} />} />
+                <Row key={p.userId} title={p.displayName} detail={p.role === 'member' ? undefined : roleLabel(p.role)} leading={<Avatar name={p.displayName} color={p.avatarColor} photoUrl={p.photoUrl} />} />
               ))}
             </Section>
           ) : null}
@@ -690,7 +690,7 @@ export default function NightScreen() {
                     key={i.id}
                     title={i.invitee.displayName}
                     subtitle={`Invited by ${i.invitedBy?.displayName ?? 'someone'} · hasn’t answered`}
-                    leading={<Avatar name={i.invitee.displayName} />}
+                    leading={<Avatar name={i.invitee.displayName} color={i.invitee.avatarColor} photoUrl={i.invitee.photoUrl} />}
                     onPress={i.invitedBy?.userId === user?.id || can.canReview ? () => openInvited(i) : undefined}
                   />
                 ))}
@@ -700,7 +700,7 @@ export default function NightScreen() {
                         key={i.id}
                         title={i.invitee.displayName}
                         subtitle={i.viaCode ? 'Asked to join · waiting for the host' : 'Waiting for the host’s OK'}
-                        leading={<Avatar name={i.invitee.displayName} />}
+                        leading={<Avatar name={i.invitee.displayName} color={i.invitee.avatarColor} photoUrl={i.invitee.photoUrl} />}
                         onPress={i.invitedBy?.userId === user?.id ? () => openInvited(i) : undefined}
                       />
                     ))

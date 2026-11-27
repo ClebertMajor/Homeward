@@ -1,12 +1,14 @@
 // Full-screen map for a night out (Apple Maps via react-native-maps). Each person who's
-// sharing gets a round pin with their initials; stale points fade.
+// sharing gets a round pin with their photo (or initials in their color); stale points fade.
 import { useEffect, useRef } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
 
 import { Icon } from '@/components/icon';
+import { Avatar } from '@/components/list';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing, TapTarget } from '@/constants/theme';
+import type { AvatarColor } from '@/features/profile/format';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -19,6 +21,8 @@ export type MapPerson = {
   longitude: number;
   recordedAt: string;
   isMe: boolean;
+  avatarColor?: AvatarColor | null;
+  photoUrl?: string | null;
 };
 
 type Props = {
@@ -33,18 +37,9 @@ type Props = {
   focus?: { userId: string; at: number } | null;
 };
 
-function initials(name: string): string {
-  return (
-    name
-      .trim()
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((p) => p.charAt(0).toUpperCase())
-      .join('') || '?'
-  );
-}
-
 const FALLBACK_DELTA = 0.03;
+/** Avatar inside a map pin (the pin adds a status ring around it). */
+const PIN_AVATAR = 34;
 
 export function NightMap({ people, fallback, padding, notice, focus }: Props) {
   const theme = useTheme();
@@ -115,9 +110,7 @@ export function NightMap({ people, fallback, padding, notice, focus }: Props) {
               anchor={{ x: 0.5, y: 0.5 }}
               opacity={stale ? 0.6 : 1}>
               <View style={[styles.pin, { borderColor: ring, backgroundColor: theme.surfaceRaised }]}>
-                <ThemedText type="smallBold" themeColor="text" allowFontScaling={false}>
-                  {initials(p.name)}
-                </ThemedText>
+                <Avatar name={p.name} size={PIN_AVATAR} color={p.avatarColor} photoUrl={p.photoUrl} />
               </View>
             </Marker>
           );
