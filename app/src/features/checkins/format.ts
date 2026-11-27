@@ -44,7 +44,7 @@ export function personCheckInLabel(state: CheckInState, now: Date = new Date()):
     const ago = Math.max(0, now.getTime() - new Date(state.lastCheckedInAt).getTime());
     return ago < MINUTE ? 'Checked in just now' : `Checked in ${minutes(ago)} ago`;
   }
-  return state.dueAt ? 'Hasn’t checked in yet' : 'Check-ins on';
+  return state.dueAt ? 'Not checked in' : 'Check-ins on';
 }
 
 export function canSnooze(state: CheckInState): boolean {

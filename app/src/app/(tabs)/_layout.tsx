@@ -1,5 +1,5 @@
-// Bottom tabs: Home, Friends, Night (the night you're out on), Profile.
-// Every tab's header carries the SOS button (see AppHeader).
+// Bottom tabs: Home (which becomes your night when you're in one), Friends, Profile.
+// The tab bar puts a red SOS button in the middle (see GlassTabBar).
 import type { SymbolViewProps } from 'expo-symbols';
 import { Tabs } from 'expo-router';
 
@@ -27,10 +27,6 @@ export default function TabsLayout() {
       }}>
       <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: tabIcon('house', 'house.fill') }} />
       <Tabs.Screen name="friends" options={{ title: 'Friends', tabBarIcon: tabIcon('person.2', 'person.2.fill') }} />
-      <Tabs.Screen
-        name="night"
-        options={{ title: 'Night', tabBarIcon: tabIcon('checkmark.shield', 'checkmark.shield.fill'), tabBarAccessibilityLabel: 'Your night out' }}
-      />
       <Tabs.Screen name="settings" options={{ title: 'Profile', tabBarIcon: tabIcon('person.crop.circle', 'person.crop.circle.fill') }} />
     </Tabs>
   );

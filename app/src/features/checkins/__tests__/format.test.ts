@@ -65,7 +65,7 @@ describe('personCheckInLabel', () => {
 
   it('covers off and never checked in', () => {
     expect(personCheckInLabel(state({ enabled: false, dueAt: null }), now)).toBe('Check-ins off');
-    expect(personCheckInLabel(state(), now)).toBe('Hasn’t checked in yet');
+    expect(personCheckInLabel(state(), now)).toBe('Not checked in');
   });
 });
 

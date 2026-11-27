@@ -1,9 +1,10 @@
 // Floating "liquid glass" tab bar: a rounded pill that hovers above the bottom edge, with a
-// highlight bubble that slides to the selected tab.
+// highlight bubble that slides to the selected tab. A red SOS button sits in the middle slot:
+// it isn't a tab, it opens the SOS screen (CLAUDE.md: SOS is always one tap away).
 // - iOS 26+: real Liquid Glass (expo-glass-effect).
 // - Older iOS and the web preview: a frosted translucent pill with a soft edge and shadow.
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
-import type { Tabs } from 'expo-router';
+import { router, type Tabs } from 'expo-router';
 import { useEffect, useState, type ComponentProps } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
@@ -22,6 +23,7 @@ export const TAB_BAR_HEIGHT = 68;
 const BOTTOM_GAP = 8;
 const SIDE = 20;
 const PAD = 6;
+const SOS_SIZE = 52;
 
 /** Space a screen should leave at the bottom so its content can scroll clear of the bar. */
 export const TAB_BAR_SPACE = TAB_BAR_HEIGHT + BOTTOM_GAP + Spacing.three;
@@ -34,14 +36,16 @@ export function GlassTabBar({ state, descriptors, emitter, navigateToTab }: Bott
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
   const [width, setWidth] = useState(0);
-  const count = state.routes.length;
+  // One extra slot for SOS, after the first half of the tabs.
+  const sosSlot = Math.ceil(state.routes.length / 2);
+  const count = state.routes.length + 1;
   const itemWidth = width > 0 ? (width - PAD * 2) / count : 0;
 
   const x = useSharedValue(0);
   useEffect(() => {
-    const target = state.index * itemWidth;
+    const target = (state.index >= sosSlot ? state.index + 1 : state.index) * itemWidth;
     x.value = reduceMotion ? target : withSpring(target, { damping: 18, stiffness: 180, mass: 0.8 });
-  }, [state.index, itemWidth, reduceMotion, x]);
+  }, [state.index, sosSlot, itemWidth, reduceMotion, x]);
   const bubbleStyle = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
 
   const items = (
@@ -69,7 +73,7 @@ export function GlassTabBar({ state, descriptors, emitter, navigateToTab }: Bott
           if (!focused && !event.defaultPrevented) navigateToTab(route.key);
         }
 
-        return (
+        const tab = (
           <Pressable
             key={route.key}
             onPress={onPress}
@@ -88,6 +92,24 @@ export function GlassTabBar({ state, descriptors, emitter, navigateToTab }: Bott
             </ThemedText>
           </Pressable>
         );
+        // The SOS slot goes just before the first tab of the second half.
+        if (index !== sosSlot) return tab;
+        return [
+          <Pressable
+            key="sos"
+            onPress={() => router.push('/sos')}
+            accessibilityRole="button"
+            accessibilityLabel="Emergency"
+            accessibilityHint="SOS to your night, 911, and campus police"
+            style={({ pressed }) => [styles.item, { opacity: pressed ? 0.75 : 1 }]}>
+            <View style={[styles.sos, { backgroundColor: theme.danger, borderColor: theme.glassBorder }]}>
+              <ThemedText type="smallBold" themeColor="onDanger" allowFontScaling={false} style={styles.sosLabel}>
+                SOS
+              </ThemedText>
+            </View>
+          </Pressable>,
+          tab,
+        ];
       })}
     </View>
   );
@@ -140,4 +162,13 @@ const styles = StyleSheet.create({
   },
   item: { flex: 1, height: '100%', alignItems: 'center', justifyContent: 'center', gap: 2 },
   label: { fontSize: 11, lineHeight: 14 },
+  sos: {
+    width: SOS_SIZE,
+    height: SOS_SIZE,
+    borderRadius: SOS_SIZE / 2,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sosLabel: { fontSize: 15, lineHeight: 18, fontWeight: '800', letterSpacing: 0.5 },
 });
