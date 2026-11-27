@@ -1,7 +1,7 @@
 // "Rides home" card on the night screen: offer to drive, take a seat, "I'm in the car",
 // the driver's checklist, "Start driving" (with "leave without them?"), and what to do if
 // you were left behind. The server owns the rules and the 10-minute pickup alert.
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
@@ -59,10 +59,27 @@ function PersonLine({ person, line, tone }: { person: Person; line: string; tone
   );
 }
 
+/** The current time, refreshed every 15 seconds while `ticking` (for the pickup countdown). */
+function useNow(ticking: boolean): Date {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    if (!ticking) return;
+    const tick = () => setNow(new Date());
+    const first = setTimeout(tick, 0); // catch up right away when the countdown starts
+    const id = setInterval(tick, 15_000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(id);
+    };
+  }, [ticking]);
+  return now;
+}
+
 export function RidesCard({ sessionId, live, cars, people, myUserId, isManager, onChanged }: Props) {
   const theme = useTheme();
   const [busy, setBusy] = useState<string | null>(null);
   const ride = myRide(cars, myUserId);
+  const now = useNow(ride.role === 'driver' && ride.car.status === 'leaving' && notInCar(ride.car).length > 0);
 
   async function run(key: string, action: () => Promise<unknown>) {
     setBusy(key);
@@ -127,7 +144,8 @@ export function RidesCard({ sessionId, live, cars, people, myUserId, isManager, 
 
   function carOptions(car: Car) {
     const options = [];
-    if (car.status !== 'driving' && seatsLeft(car) > 0 && ride.role !== 'driver') {
+    const alreadyIn = ride.role === 'rider' && ride.car.driver.userId === car.driver.userId;
+    if (car.status !== 'driving' && seatsLeft(car) > 0 && ride.role !== 'driver' && !alreadyIn) {
       options.push({ label: `Ride with ${car.driver.displayName}`, onPress: () => void run('ride', () => api.drivers.rideWith(sessionId, car.driver.userId)) });
     }
     if (isManager && car.status !== 'driving') {
@@ -143,6 +161,7 @@ export function RidesCard({ sessionId, live, cars, people, myUserId, isManager, 
   // ---------------------------------------------------------------------------
   // What to show
   // ---------------------------------------------------------------------------
+  const otherCars = cars.filter((c) => c.status !== 'driving' && c.driver.userId !== myUserId);
   let heading = 'Rides home';
   let detail: string | null = null;
   let urgent = false;
@@ -157,7 +176,7 @@ export function RidesCard({ sessionId, live, cars, people, myUserId, isManager, 
       body = car.riders.map((r) => <PersonLine key={r.userId} person={r} line="In the car" tone="ok" />);
     } else {
       const leaving = car.status === 'leaving';
-      const left = pickupMinutesLeft(car);
+      const left = pickupMinutesLeft(car, now);
       heading = leaving ? 'Get everyone in the car' : 'You’re driving tonight';
       detail = leaving
         ? missing.length === 0
@@ -285,9 +304,6 @@ export function RidesCard({ sessionId, live, cars, people, myUserId, isManager, 
             ) : null}
           </View>
         ))}
-        {isManager && open.length > 0 ? (
-          <Button label="Manage drivers" variant="secondary" onPress={() => choose('Which driver?', open.map((c) => ({ label: c.driver.displayName, onPress: () => carOptions(c) })))} />
-        ) : null}
         {ride.role === 'left_behind' ? (
           <Button label="Get a ride (Uber or Lyft)" icon="car.fill" variant="secondary" onPress={() => void getHome()} />
         ) : null}
@@ -314,6 +330,14 @@ export function RidesCard({ sessionId, live, cars, people, myUserId, isManager, 
         </View>
       </View>
       {body}
+      {/* Hosts and co-hosts can remove other drivers whether or not they're in a car themselves. */}
+      {isManager && otherCars.length > 0 ? (
+        <Button
+          label="Manage drivers"
+          variant="secondary"
+          onPress={() => choose('Which driver?', otherCars.map((c) => ({ label: c.driver.displayName, onPress: () => carOptions(c) })))}
+        />
+      ) : null}
     </View>
   );
 }

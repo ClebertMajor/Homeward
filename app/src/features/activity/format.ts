@@ -76,11 +76,13 @@ export function alertTitle(a: ActivityAlert, myUserId: string | null): string {
       return `${name} got home`;
     case 'home_overdue':
       return `${name} isn’t home yet`;
-    // Designated driver. Subject: the driver (leaving, cancelled) or the rider (not in car, left behind).
+    // Designated driver. Subject: the driver (leaving, cancelled, removed) or the rider (not in car, left behind).
     case 'dd_leaving':
       return `${name} is leaving soon`;
     case 'dd_cancelled':
       return `${name} can’t drive anymore`;
+    case 'dd_removed':
+      return `You’re no longer in ${name}’s car`;
     case 'dd_not_in_car':
       return `${name} isn’t in the car yet`;
     case 'dd_left_behind':
@@ -99,6 +101,7 @@ function alertTone(a: ActivityAlert): ActivityTone {
     case 'home_overdue':
     case 'dd_leaving':
     case 'dd_cancelled':
+    case 'dd_removed':
       return 'warning';
     case 'check_in_ok':
     case 'got_home':

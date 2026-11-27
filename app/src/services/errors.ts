@@ -39,6 +39,7 @@ const MESSAGES: Record<string, string> = {
   riding_with_someone_else: 'They already have a seat in another car.',
   not_riding: 'You don’t have a seat in a car right now.',
   riders_not_in_car: 'Someone isn’t in the car yet.',
+  say_leaving_first: 'Tap “Leaving soon” first so your riders know to get in.',
   session_not_startable: 'This plan can’t be started anymore.',
   invalid_sharing_state: 'That sharing option isn’t available.',
   not_in_session: 'Join tonight first, then you can share your location.',

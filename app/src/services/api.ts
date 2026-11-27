@@ -388,7 +388,8 @@ export type ActivityKind =
   | 'dd_leaving'
   | 'dd_cancelled'
   | 'dd_not_in_car'
-  | 'dd_left_behind';
+  | 'dd_left_behind'
+  | 'dd_removed';
 
 export type ActivityAlert = {
   id: string;

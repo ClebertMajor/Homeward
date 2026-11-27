@@ -844,6 +844,7 @@ const ACTIVITY_KINDS: readonly ActivityKind[] = [
   'dd_cancelled',
   'dd_not_in_car',
   'dd_left_behind',
+  'dd_removed',
 ];
 const DRIVER_STATUSES: readonly DriverStatus[] = ['offering', 'leaving', 'driving'];
 /** Plenty for one night; older alerts are deleted when a night ends anyway. */
