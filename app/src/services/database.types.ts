@@ -433,7 +433,7 @@ isOneToOne: false
 { Args: { "p_accuracy_m"?: number,"p_battery_level"?: number,"p_id": string,"p_latitude"?: number,"p_location_at"?: string,"p_longitude"?: number,"p_session_id": string,"p_triggered_at"?: string }; Returns: string
                            },
 "set_check_in_interval":
-{ Args: { "p_minutes": number,"p_session_id": string }; Returns: undefined
+{ Args: { "p_minutes": number,"p_session_id": string }; Returns: string | null
                            },
 "set_check_ins_enabled":
 { Args: { "p_enabled": boolean,"p_session_id": string }; Returns: undefined

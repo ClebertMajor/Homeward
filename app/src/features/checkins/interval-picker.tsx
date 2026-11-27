@@ -42,7 +42,7 @@ export function IntervalPicker({ value, onCancel, onDone }: Props) {
             Check in every
           </ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
-            Applies from each person’s next check-in.
+            Everyone’s timer restarts now. Anyone who’s already late still gets reminded.
           </ThemedText>
         </View>
         <Picker

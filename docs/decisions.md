@@ -6,6 +6,8 @@ Newest first. One entry per decision: what, why, date.
 Was 45-60 minutes. A host or co-host picks from a scroll wheel, 5-minute steps; default
 stays 45. Escalation is timed from each due time (+5 louder, +10 the night is told), so
 short intervals escalate the same way. Enforced in the database (constraint + RPC).
+Changing the interval restarts running timers right away (so "Check in by" matches),
+except for anyone already late: their escalation keeps going.
 
 ## 2026-11-20 — Heading home with an ETA; slim location bar
 Requested by the user (beyond the MVP list, approved 2026-11-20):

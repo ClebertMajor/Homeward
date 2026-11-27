@@ -156,7 +156,12 @@ export function CheckInCard({ sessionId, title, state, canSetInterval, intervalM
           onCancel={() => setPickingInterval(false)}
           onDone={(m) => {
             setPickingInterval(false);
-            if (m !== intervalMinutes) void run('interval', () => api.checkIns.setInterval(sessionId, m));
+            if (m === intervalMinutes) return;
+            void run('interval', async () => {
+              const next = await api.checkIns.setInterval(sessionId, m);
+              // Your timer restarted (unless you're late or have no timer): move your phone reminder.
+              if (next) return next;
+            });
           }}
         />
       ) : null}

@@ -1,6 +1,6 @@
 -- Check-ins (M4): timers, the escalation ladder, idempotency, snooze, opting out, cleanup.
 begin;
-select plan(59);
+select plan(62);
 
 -- ---------------------------------------------------------------------------
 -- Helpers
@@ -225,14 +225,22 @@ select lives_ok(format($$select public.set_check_in_interval(%L, 120)$$, pg_temp
 select pg_temp.as_admin();
 select throws_ok(format($$update public.sessions set check_in_interval_minutes = 130 where id = %L$$, pg_temp.id('n')),
   '23514', null, 'the table itself rejects intervals over 2 hours');
+-- Changing the interval restarts running timers now, but never for someone already late.
+select pg_temp.set_due('b', '1 minute');
+select pg_temp.process();
 select pg_temp.as_user(pg_temp.id('host'));
-select lives_ok(format($$select public.set_check_in_interval(%L, 15)$$, pg_temp.id('n')), 'the host can set 15 minutes');
+select ok(pg_temp.near(public.set_check_in_interval(pg_temp.id('n'), 15), now() + interval '15 minutes'),
+  'changing the interval returns your new due time');
+select ok(pg_temp.near(pg_temp.due('a'), now() + interval '15 minutes'),
+  'changing the interval restarts everyone''s timer right away');
+select ok(pg_temp.near(pg_temp.due('b'), now() - interval '1 minute'),
+  'someone already late keeps their due time');
+select is(pg_temp.stage('b'), 1, '…and their escalation keeps going');
+select ok(pg_temp.near(public.set_check_in_interval(pg_temp.id('n'), 60), now() + interval '60 minutes'),
+  'the host can set 60 minutes');
+select ok(pg_temp.near(pg_temp.due('a'), now() + interval '60 minutes'), 'timers follow the latest interval');
 select pg_temp.as_user(pg_temp.id('a'));
-select ok(pg_temp.near(public.check_in(pg_temp.id('n')), now() + interval '15 minutes'), 'a 15-minute interval applies at the next check-in');
-select pg_temp.as_user(pg_temp.id('host'));
-select lives_ok(format($$select public.set_check_in_interval(%L, 60)$$, pg_temp.id('n')), 'the host can set 60 minutes');
-select pg_temp.as_user(pg_temp.id('a'));
-select ok(pg_temp.near(public.check_in(pg_temp.id('n')), now() + interval '60 minutes'), 'the new interval applies at the next check-in');
+select ok(pg_temp.near(public.check_in(pg_temp.id('n')), now() + interval '60 minutes'), 'checking in uses the new interval');
 
 -- ---------------------------------------------------------------------------
 -- Cleanup
