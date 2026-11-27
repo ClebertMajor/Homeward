@@ -63,6 +63,23 @@ describe('alertTitle', () => {
   });
 });
 
+describe('designated driver alerts', () => {
+  it('words the driver and rider alerts', () => {
+    const maya = person('maya', 'Maya');
+    expect(alertTitle(alert({ kind: 'dd_leaving', subject: maya }), ME)).toBe('Maya is leaving soon');
+    expect(alertTitle(alert({ kind: 'dd_cancelled', subject: maya }), ME)).toBe('Maya can’t drive anymore');
+    expect(alertTitle(alert({ kind: 'dd_not_in_car' }), ME)).toBe('Ana isn’t in the car yet');
+    expect(alertTitle(alert({ kind: 'dd_left_behind' }), ME)).toBe('Ana was left behind');
+    expect(alertTitle(alert({ kind: 'dd_left_behind', subject: person(ME, 'Me') }), ME)).toBe('Your ride left without you');
+  });
+
+  it('shows a left-behind rider as urgent and opens the night', () => {
+    const feed = buildActivity({ alerts: [alert({ kind: 'dd_left_behind' })], invites: [], joinRequests: [], friendRequests: [] }, ME, now);
+    expect(feed.tonight[0]?.tone).toBe('danger');
+    expect(feed.tonight[0]?.target).toEqual({ to: 'night', id: 'n1' });
+  });
+});
+
 describe('buildActivity', () => {
   const invite: InviteForMe = {
     id: 'i1',

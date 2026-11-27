@@ -13,6 +13,8 @@ import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useAuth } from '@/features/auth/auth-provider';
 import { CheckInCard } from '@/features/checkins/check-in-card';
+import { myRide } from '@/features/drivers/format';
+import { RidesCard } from '@/features/drivers/rides-card';
 import { personCheckInLabel } from '@/features/checkins/format';
 import { syncReminder } from '@/features/checkins/reminders';
 import { useLocationSharing } from '@/features/location/location-sharing-provider';
@@ -59,7 +61,7 @@ export default function NightScreen() {
       title: session.plan.title,
       dueAt: me && session.status === 'active' ? me.checkIn.dueAt : null,
     });
-    const [locations, invites, friends, myInvites, campuses, openSos] = await Promise.all([
+    const [locations, invites, friends, myInvites, campuses, openSos, cars] = await Promise.all([
       // RLS returns only what you're allowed to see.
       me && session.status === 'active' ? api.location.listShared(id) : Promise.resolve([]),
       me && open ? api.invites.listForNight(id) : Promise.resolve([]),
@@ -68,6 +70,8 @@ export default function NightScreen() {
       me ? api.profiles.listCampuses() : Promise.resolve([]),
       // An SOS must never stop the night from loading.
       me && session.status === 'active' ? api.sos.listOpen(id).catch(() => []) : Promise.resolve([]),
+      // Rides are optional extras: a failure here never blocks the night.
+      me && open ? api.drivers.list(id).catch(() => []) : Promise.resolve([]),
       // Keep the phone's sharing state in step with what this screen shows.
       refreshSharing(),
     ]);
@@ -76,7 +80,7 @@ export default function NightScreen() {
     );
     const myInvite = myInvites.find((i) => i.sessionId === id) ?? null;
     const campus = campuses.find((c) => c.id === profile?.campus_id) ?? campuses[0] ?? null;
-    return { session, participants, me, locations, invites, linked, myInvite, campus, openSos };
+    return { session, participants, me, locations, invites, linked, myInvite, campus, openSos, cars };
   }, [id, user?.id, profile?.campus_id, refreshSharing]);
   const { data, error, loading, reload } = useFocusLoad(load);
 
@@ -126,7 +130,7 @@ export default function NightScreen() {
     );
   }
 
-  const { session, participants, me, locations, invites, linked, myInvite, campus, openSos } = data;
+  const { session, participants, me, locations, invites, linked, myInvite, campus, openSos, cars } = data;
   const sessionId = session.id;
   const { plan } = session;
   const myRole = me?.role ?? null;
@@ -141,6 +145,9 @@ export default function NightScreen() {
     }
   }
   const mySos = openSos.find((a) => a.userId === user?.id) ?? null;
+  const ride = myRide(cars, user?.id ?? null);
+  // Heading home in a designated driver's car: "Riding with Maya".
+  const ridingWith = ride.role === 'rider' && ride.car.status === 'driving' ? ride.car.driver.displayName : null;
   const mapPeople: MapPerson[] = participants.flatMap((p) => {
     const point = pointsByUser.get(p.userId);
     return point
@@ -638,10 +645,23 @@ export default function NightScreen() {
               </View>
             ) : null}
 
+            {open ? (
+              <RidesCard
+                sessionId={sessionId}
+                live={session.status === 'active'}
+                cars={cars}
+                people={participants}
+                myUserId={user?.id ?? null}
+                isManager={can.canReview}
+                onChanged={() => void reload()}
+              />
+            ) : null}
+
             {session.status === 'active' && me.headingHome ? (
               <HeadingHomeCard
                 sessionId={sessionId}
                 state={me.headingHome}
+                ridingWith={ridingWith}
                 sosOpen={mySos !== null}
                 onArrived={() => router.back()}
                 onChanged={() => void reload()}

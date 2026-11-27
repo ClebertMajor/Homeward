@@ -46,14 +46,16 @@ export default function HomeScreen() {
         .map((n) => ({ sessionId: n.id, title: n.plan.title, dueAt: n.myCheckInDueAt })),
     );
     const night = currentNight(nights);
-    const [participants, openSos] = night
+    const [participants, openSos, cars] = night
       ? await Promise.all([
           api.sessions.listParticipants(night.id),
           // An SOS must never stop the night from loading.
           night.status === 'active' ? api.sos.listOpen(night.id).catch(() => []) : Promise.resolve([]),
+          // Rides are extras: a failure here never blocks the night.
+          night.status === 'active' ? api.drivers.list(night.id).catch(() => []) : Promise.resolve([]),
         ])
-      : [[], []];
-    return { nights, night, participants, openSos };
+      : [[], [], []];
+    return { nights, night, participants, openSos, cars };
   }, []);
   const { data, error, loading, reload } = useFocusLoad(load);
 
@@ -152,7 +154,7 @@ export default function HomeScreen() {
       ) : null}
 
       {data && night ? (
-        <NightOverview night={night} participants={data.participants} openSos={data.openSos} reload={reload} />
+        <NightOverview night={night} participants={data.participants} openSos={data.openSos} cars={data.cars} reload={reload} />
       ) : null}
 
       {data && otherNights.length > 0 ? (
