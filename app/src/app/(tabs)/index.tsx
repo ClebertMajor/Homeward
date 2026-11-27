@@ -1,5 +1,6 @@
 // Home. When you're in a night out (live or planned), Home is that night: who's checked in,
-// "I'm OK", the map, a ride home and help. Otherwise it's invites and ways to start a night.
+// "I'm OK", the map, a ride home and help. Otherwise, ways to start a night. Invites and
+// friend requests live in Activity; Home just links there when something's waiting.
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
@@ -10,47 +11,34 @@ import { Avatar, IconTile, Row, Section } from '@/components/list';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing, TapTarget } from '@/constants/theme';
+import { useActivity } from '@/features/activity/activity-provider';
 import { useAuth } from '@/features/auth/auth-provider';
 import { syncAllReminders } from '@/features/checkins/reminders';
 import { useLocationSharing } from '@/features/location/location-sharing-provider';
 import { REFRESH_INTERVAL_MS } from '@/features/location/sharing';
 import { NightCard } from '@/features/nights/night-card';
 import { currentNight, NightOverview } from '@/features/nights/night-overview';
-import { formatWhen } from '@/features/plans/format';
 import { isAvatarColor } from '@/features/profile/format';
 import { useMyPhotoUrl } from '@/features/profile/use-my-photo';
 import { useFocusLoad } from '@/hooks/use-focus-load';
 import { useTheme } from '@/hooks/use-theme';
-import { api, type InviteForMe } from '@/services';
+import { api } from '@/services';
 
-/** Re-check for new invites and requests while the home screen is open. */
+/** Re-check your nights while the home screen is open. */
 const POLL_MS = 30_000;
 
 function openNight(id: string) {
   router.push({ pathname: '/sessions/[id]', params: { id } });
 }
 
-function inviteTitle(i: InviteForMe): string {
-  if (i.status === 'awaiting_host') return `Asked to join ${i.night.plan.title}`;
-  return i.invitedBy ? `${i.invitedBy.displayName} invited you` : 'You’re invited';
-}
-
-function inviteSubtitle(i: InviteForMe): string {
-  if (i.status === 'awaiting_host') return 'Waiting for the host to let you in';
-  return [i.night.plan.title, i.night.status === 'active' ? 'Out now' : formatWhen(i.night.plan.starts_at)].join(' · ');
-}
-
 export default function HomeScreen() {
   const theme = useTheme();
   const { profile } = useAuth();
   const sharing = useLocationSharing();
+  const activity = useActivity();
   const photoUrl = useMyPhotoUrl(profile?.avatar_path);
   const load = useCallback(async () => {
-    const [nights, invites, friends] = await Promise.all([
-      api.sessions.listMine(),
-      api.invites.listMine(),
-      api.friends.overview(),
-    ]);
+    const nights = await api.sessions.listMine();
     // Keep phone reminders in step with the server, and drop ones for nights you've left.
     void syncAllReminders(
       nights
@@ -65,7 +53,7 @@ export default function HomeScreen() {
           night.status === 'active' ? api.sos.listOpen(night.id).catch(() => []) : Promise.resolve([]),
         ])
       : [[], []];
-    return { nights, invites, friendRequests: friends.incoming.length, night, participants, openSos };
+    return { nights, night, participants, openSos };
   }, []);
   const { data, error, loading, reload } = useFocusLoad(load);
 
@@ -85,7 +73,8 @@ export default function HomeScreen() {
       <Button label="Join with a code" icon="ticket" variant="secondary" onPress={() => router.push('/join')} />
     </>
   );
-  const empty = data && data.nights.length === 0 && data.invites.length === 0;
+  const empty = data && data.nights.length === 0;
+  const waiting = activity.needsYouCount;
   const otherNights = (data?.nights ?? []).filter((n) => n.id !== night?.id);
   // Who can see you, by night (you can only share in a live night you're in).
   const sharingNights = (data?.nights ?? []).filter((n) => sharing.sharingSessionIds.includes(n.id));
@@ -150,28 +139,15 @@ export default function HomeScreen() {
         </View>
       ) : null}
 
-      {data && data.friendRequests > 0 ? (
+      {waiting > 0 ? (
         <Section>
           <Row
-            title={data.friendRequests === 1 ? '1 friend request' : `${data.friendRequests} friend requests`}
-            icon="person.badge.plus"
-            onPress={() => router.push('/friends')}
+            title={waiting === 1 ? '1 thing waiting for you' : `${waiting} things waiting for you`}
+            subtitle="Invites and requests"
+            icon="bell.badge"
+            onPress={() => router.push('/activity')}
+            accessibilityHint="Opens Activity"
           />
-        </Section>
-      ) : null}
-
-      {data && data.invites.length > 0 ? (
-        <Section title="Invitations">
-          {data.invites.map((i) => (
-            <Row
-              key={i.id}
-              title={inviteTitle(i)}
-              subtitle={inviteSubtitle(i)}
-              icon={i.status === 'awaiting_host' ? 'hourglass' : 'envelope.fill'}
-              onPress={() => openNight(i.sessionId)}
-              accessibilityHint={i.status === 'pending' ? 'Opens the invite to accept or decline' : 'Opens the night'}
-            />
-          ))}
         </Section>
       ) : null}
 

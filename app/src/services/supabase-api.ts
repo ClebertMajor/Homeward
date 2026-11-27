@@ -1,6 +1,8 @@
 // Supabase-backed implementation of Api. All writes go through server functions
 // (RPC) that enforce the rules; reads are limited by Row Level Security.
 import type {
+  ActivityAlert,
+  ActivityKind,
   Api,
   AuthUser,
   CheckInStage,
@@ -528,6 +530,64 @@ export const supabaseApi: Api = {
     },
   },
 
+  activity: {
+    async listMine() {
+      // RLS: only alerts addressed to you. The server deletes them when the night ends.
+      const rows = unwrap(
+        await supabase
+          .from('notifications')
+          .select('id, kind, session_id, subject_id, sos_id, created_at')
+          .in('kind', [...ACTIVITY_KINDS])
+          .order('created_at', { ascending: false })
+          .limit(ACTIVITY_LIMIT),
+      );
+      if (rows.length === 0) return [];
+      const sessionIds = [...new Set(rows.map((r) => r.session_id))];
+      const sosIds = [...new Set(rows.flatMap((r) => (r.sos_id ? [r.sos_id] : [])))];
+      const [sessions, sosRows, replies] = await Promise.all([
+        supabase.from('sessions').select('id, plan:plans(title)').in('id', sessionIds),
+        sosIds.length > 0
+          ? supabase.from('sos_alerts').select('id, user_id, status, resolved_by').in('id', sosIds)
+          : Promise.resolve({ data: [], error: null }),
+        sosIds.length > 0
+          ? supabase.from('sos_responses').select('sos_id, user_id, response').in('sos_id', sosIds)
+          : Promise.resolve({ data: [], error: null }),
+      ]);
+      const titles = new Map(unwrap(sessions).map((r) => [r.id, r.plan?.title ?? 'Your night']));
+      const sosById = new Map(unwrap(sosRows).map((r) => [r.id, r]));
+      const replyOf = new Map(unwrap(replies).map((r) => [`${r.sos_id}:${r.user_id}`, r.response]));
+      const people = [...rows.map((r) => r.subject_id), ...[...sosById.values()].map((r) => r.user_id)];
+      const [names, looks] = await Promise.all([namesFor(people), looksFor(people)]);
+      return rows.flatMap((r): ActivityAlert[] => {
+        const kind = ACTIVITY_KINDS.find((k) => k === r.kind);
+        if (!kind) return [];
+        const sos = r.sos_id ? sosById.get(r.sos_id) : undefined;
+        // An SOS alert you can no longer see (you left that night): skip it.
+        if (r.sos_id && !sos) return [];
+        const reply = r.sos_id ? replyOf.get(`${r.sos_id}:${r.subject_id}`) : undefined;
+        return [
+          {
+            id: r.id,
+            kind,
+            sessionId: r.session_id,
+            nightTitle: titles.get(r.session_id) ?? 'Your night',
+            subject: { userId: r.subject_id, displayName: names.get(r.subject_id) ?? 'Someone', ...looks.get(r.subject_id) },
+            createdAt: r.created_at,
+            sos: sos
+              ? {
+                  id: sos.id,
+                  userId: sos.user_id,
+                  displayName: names.get(sos.user_id) ?? 'Someone',
+                  status: toSosStatus(sos.status),
+                  resolvedBy: sos.resolved_by,
+                }
+              : null,
+            response: SOS_REPLIES.find((v) => v === reply) ?? null,
+          },
+        ];
+      });
+    },
+  },
   contacts: {
     async list() {
       const rows = unwrap(
@@ -698,6 +758,19 @@ type SosRow = Pick<
   | 'resolved_at'
   | 'resolved_by'
 >;
+
+const ACTIVITY_KINDS: readonly ActivityKind[] = [
+  'sos',
+  'sos_response',
+  'sos_resolved',
+  'check_in_missed',
+  'check_in_ok',
+  'heading_home',
+  'got_home',
+  'home_overdue',
+];
+/** Plenty for one night; older alerts are deleted when a night ends anyway. */
+const ACTIVITY_LIMIT = 100;
 
 const SOS_STATUSES: readonly SosStatus[] = ['active', 'resolved', 'false_alarm', 'closed'];
 const SOS_REPLIES: readonly SosReply[] = ['on_my_way', 'calling', 'called_911'];

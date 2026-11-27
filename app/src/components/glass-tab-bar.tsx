@@ -82,7 +82,18 @@ export function GlassTabBar({ state, descriptors, emitter, navigateToTab }: Bott
             accessibilityState={{ selected: focused }}
             accessibilityLabel={options.tabBarAccessibilityLabel ?? label}
             style={({ pressed }) => [styles.item, { opacity: pressed ? 0.6 : 1 }]}>
-            {options.tabBarIcon?.({ focused, color, size: 24 })}
+            <View>
+              {options.tabBarIcon?.({ focused, color, size: 24 })}
+              {options.tabBarBadge !== undefined ? (
+                <View
+                  style={[styles.badge, { backgroundColor: theme.danger, borderColor: theme.glassBorder }]}
+                  importantForAccessibility="no-hide-descendants">
+                  <ThemedText type="smallBold" themeColor="onDanger" allowFontScaling={false} style={styles.badgeText}>
+                    {String(options.tabBarBadge)}
+                  </ThemedText>
+                </View>
+              ) : null}
+            </View>
             <ThemedText
               type="smallBold"
               allowFontScaling={false}
@@ -170,5 +181,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  // Count on a tab icon (Activity). Sits on the icon's top-right corner.
+  badge: {
+    position: 'absolute',
+    top: -6,
+    right: -10,
+    minWidth: 18,
+    height: 18,
+    paddingHorizontal: 4,
+    borderRadius: 9,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeText: { fontSize: 11, lineHeight: 14 },
   sosLabel: { fontSize: 15, lineHeight: 18, fontWeight: '800', letterSpacing: 0.5 },
 });

@@ -324,6 +324,40 @@ export interface SosApi {
 }
 
 // ---------------------------------------------------------------------------
+// Activity (alerts the server sent you during nights you're in)
+// ---------------------------------------------------------------------------
+
+/** Alerts about other people that show in Activity. Your own reminders stay on Home. */
+export type ActivityKind =
+  | 'sos'
+  | 'sos_response'
+  | 'sos_resolved'
+  | 'check_in_missed'
+  | 'check_in_ok'
+  | 'heading_home'
+  | 'got_home'
+  | 'home_overdue';
+
+export type ActivityAlert = {
+  id: string;
+  kind: ActivityKind;
+  sessionId: string;
+  nightTitle: string;
+  /** Who it's about (for SOS replies: who replied; for a resolved SOS: who resolved it). */
+  subject: Person;
+  createdAt: string;
+  /** For SOS kinds: the SOS it belongs to. */
+  sos: { id: string; userId: string; displayName: string; status: SosStatus; resolvedBy: string | null } | null;
+  /** For sos_response: what they replied. */
+  response: SosReply | null;
+};
+
+export interface ActivityApi {
+  /** Your alerts, newest first. They're deleted when the night ends (no history). */
+  listMine(): Promise<ActivityAlert[]>;
+}
+
+// ---------------------------------------------------------------------------
 // Emergency contacts and texts (demo inbox until Twilio is set up)
 // ---------------------------------------------------------------------------
 
@@ -406,6 +440,7 @@ export interface Api {
   friends: FriendsApi;
   location: LocationApi;
   sos: SosApi;
+  activity: ActivityApi;
   contacts: ContactsApi;
   tracking: TrackingApi;
   home: HomeApi;
