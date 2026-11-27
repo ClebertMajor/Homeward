@@ -4,6 +4,8 @@ import type {
   ActivityAlert,
   ActivityKind,
   Api,
+  Car,
+  DriverStatus,
   AuthUser,
   CheckInStage,
   InviteStatus,
@@ -530,6 +532,76 @@ export const supabaseApi: Api = {
     },
   },
 
+  drivers: {
+    async list(sessionId) {
+      const [drivers, riders] = await Promise.all([
+        supabase
+          .from('session_drivers')
+          .select('user_id, seats, status, leaving_at, driving_at, created_at')
+          .eq('session_id', sessionId)
+          .order('created_at'),
+        supabase
+          .from('session_riders')
+          .select('rider_id, driver_id, in_car_at, marked_by, left_behind_at, created_at')
+          .eq('session_id', sessionId)
+          .order('created_at'),
+      ]);
+      const driverRows = unwrap(drivers);
+      const riderRows = unwrap(riders);
+      const ids = [...driverRows.map((d) => d.user_id), ...riderRows.map((r) => r.rider_id)];
+      const [names, looks] = await Promise.all([namesFor(ids), looksFor(ids)]);
+      const person = (id: string): Person => ({ userId: id, displayName: names.get(id) ?? 'Someone', ...looks.get(id) });
+      return driverRows.map(
+        (d): Car => ({
+          driver: person(d.user_id),
+          seats: d.seats,
+          status: DRIVER_STATUSES.find((s) => s === d.status) ?? 'offering',
+          leavingAt: d.leaving_at,
+          drivingAt: d.driving_at,
+          riders: riderRows
+            .filter((r) => r.driver_id === d.user_id && r.left_behind_at === null)
+            .map((r) => ({ ...person(r.rider_id), inCarAt: r.in_car_at, markedByDriver: r.marked_by === d.user_id })),
+          leftBehind: riderRows
+            .filter((r) => r.driver_id === d.user_id && r.left_behind_at !== null)
+            .map((r) => person(r.rider_id)),
+        }),
+      );
+    },
+    async offer(sessionId, seats) {
+      check(await supabase.rpc('offer_to_drive', { p_session_id: sessionId, p_seats: seats }));
+    },
+    async stop(sessionId, driverId) {
+      check(await supabase.rpc('stop_driving', { p_session_id: sessionId, p_driver_id: driverId }));
+    },
+    async rideWith(sessionId, driverId) {
+      check(await supabase.rpc('ride_with', { p_session_id: sessionId, p_driver_id: driverId }));
+    },
+    async leaveRide(sessionId) {
+      check(await supabase.rpc('leave_ride', { p_session_id: sessionId }));
+    },
+    async addRider(sessionId, riderId) {
+      check(await supabase.rpc('add_rider', { p_session_id: sessionId, p_rider_id: riderId }));
+    },
+    async removeRider(sessionId, riderId) {
+      check(await supabase.rpc('remove_rider', { p_session_id: sessionId, p_rider_id: riderId }));
+    },
+    async leavingSoon(sessionId) {
+      check(await supabase.rpc('leaving_soon', { p_session_id: sessionId }));
+    },
+    async inTheCar(sessionId, riderId) {
+      check(await supabase.rpc('in_the_car', { p_session_id: sessionId, p_rider_id: riderId }));
+    },
+    async startDriving(sessionId, eta, leaveBehind) {
+      const at = unwrap(
+        await supabase.rpc('start_driving', {
+          p_session_id: sessionId,
+          p_eta: eta.toISOString(),
+          p_leave_behind: leaveBehind,
+        }),
+      );
+      return new Date(at);
+    },
+  },
   activity: {
     async listMine() {
       // RLS: only alerts addressed to you. The server deletes them when the night ends.
@@ -768,7 +840,12 @@ const ACTIVITY_KINDS: readonly ActivityKind[] = [
   'heading_home',
   'got_home',
   'home_overdue',
+  'dd_leaving',
+  'dd_cancelled',
+  'dd_not_in_car',
+  'dd_left_behind',
 ];
+const DRIVER_STATUSES: readonly DriverStatus[] = ['offering', 'leaving', 'driving'];
 /** Plenty for one night; older alerts are deleted when a night ends anyway. */
 const ACTIVITY_LIMIT = 100;
 

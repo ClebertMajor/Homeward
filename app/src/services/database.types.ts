@@ -135,6 +135,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"session_drivers": {
+                  Row: {
+                    "created_at": string,"driving_at": string | null,"leaving_at": string | null,"seats": number,"session_id": string,"status": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"driving_at"?: string | null,"leaving_at"?: string | null,"seats": number,"session_id": string,"status"?: string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"driving_at"?: string | null,"leaving_at"?: string | null,"seats"?: number,"session_id"?: string,"status"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "session_drivers_session_id_fkey"
+      columns: ["session_id"]
+isOneToOne: false
+      referencedRelation: "sessions"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"session_invite_codes": {
                   Row: {
                     "code": string,"created_at": string,"session_id": string,"user_id": string
@@ -213,6 +233,26 @@ isOneToOne: true
 isOneToOne: false
       referencedRelation: "sessions"
       referencedColumns: ["id"]
+    }
+                  ]
+                },"session_riders": {
+                  Row: {
+                    "created_at": string,"driver_id": string,"in_car_at": string | null,"left_behind_at": string | null,"marked_by": string | null,"pickup_stage": number,"rider_id": string,"session_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"driver_id": string,"in_car_at"?: string | null,"left_behind_at"?: string | null,"marked_by"?: string | null,"pickup_stage"?: number,"rider_id": string,"session_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"driver_id"?: string,"in_car_at"?: string | null,"left_behind_at"?: string | null,"marked_by"?: string | null,"pickup_stage"?: number,"rider_id"?: string,"session_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "session_riders_session_id_driver_id_fkey"
+      columns: ["session_id","driver_id"]
+isOneToOne: false
+      referencedRelation: "session_drivers"
+      referencedColumns: ["session_id","user_id"]
     }
                   ]
                 },"sessions": {
@@ -319,6 +359,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"add_rider":
+{ Args: { "p_rider_id": string,"p_session_id": string }; Returns: undefined
+                           },
 "arrived_home":
 { Args: { "p_session_id": string }; Returns: undefined
                            },
@@ -384,17 +427,29 @@ isOneToOne: false
 "end_session":
 { Args: { "p_session_id": string }; Returns: undefined
                            },
+"in_the_car":
+{ Args: { "p_rider_id"?: string,"p_session_id": string }; Returns: undefined
+                           },
 "invite_friends":
 { Args: { "p_session_id": string,"p_user_ids": (string)[] }; Returns: number
                            },
 "join_with_code":
 { Args: { "p_code": string }; Returns: Json
                            },
+"leave_ride":
+{ Args: { "p_session_id": string }; Returns: undefined
+                           },
 "leave_session":
+{ Args: { "p_session_id": string }; Returns: undefined
+                           },
+"leaving_soon":
 { Args: { "p_session_id": string }; Returns: undefined
                            },
 "my_invite_code":
 { Args: { "p_session_id": string }; Returns: string
+                           },
+"offer_to_drive":
+{ Args: { "p_seats": number,"p_session_id": string }; Returns: undefined
                            },
 "register_push_token":
 { Args: { "p_local_reminders"?: boolean,"p_token": string }; Returns: undefined
@@ -407,6 +462,9 @@ isOneToOne: false
                            },
 "remove_participant":
 { Args: { "p_session_id": string,"p_user_id": string }; Returns: undefined
+                           },
+"remove_rider":
+{ Args: { "p_rider_id": string,"p_session_id": string }; Returns: undefined
                            },
 "resend_contact_consent":
 { Args: { "p_id": string }; Returns: undefined
@@ -425,6 +483,9 @@ isOneToOne: false
                            },
 "review_invite":
 { Args: { "p_approve": boolean,"p_invite_id": string }; Returns: undefined
+                           },
+"ride_with":
+{ Args: { "p_driver_id": string,"p_session_id": string }; Returns: undefined
                            },
 "send_friend_request":
 { Args: { "p_user_id": string }; Returns: string
@@ -461,11 +522,32 @@ isOneToOne: false
 "set_participant_role":
 { Args: { "p_role": string,"p_session_id": string,"p_user_id": string }; Returns: undefined
                            },
+"set_profile_avatar":
+{ Args: { "p_path": string | null }; Returns: {
+              "age_confirmed_at": string,
+"avatar_color": string | null,
+"avatar_path": string | null,
+"bio": string | null,
+"campus_id": string,
+"created_at": string,
+"display_name": string,
+"id": string,
+"text_contacts_on_missed_check_in": boolean
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "profiles"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "sms_mode":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
 "snooze_check_in":
 { Args: { "p_session_id": string }; Returns: string
+                           },
+"start_driving":
+{ Args: { "p_eta": string,"p_leave_behind"?: boolean,"p_session_id": string }; Returns: string
                            },
 "start_heading_home":
 { Args: { "p_eta": string,"p_session_id": string,"p_travel": string }; Returns: string
@@ -490,6 +572,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"stop_driving":
+{ Args: { "p_driver_id"?: string,"p_session_id": string }; Returns: undefined
+                           },
 "stop_sharing_everywhere":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
@@ -502,24 +587,6 @@ isOneToOne: false
 "update_my_location":
 { Args: { "p_accuracy_m": number,"p_latitude": number,"p_longitude": number,"p_recorded_at": string,"p_session_id": string }; Returns: boolean
                            },
-"set_profile_avatar":
-{ Args: { "p_path": string | null }; Returns: {
-              "age_confirmed_at": string,
-"avatar_color": string | null,
-"avatar_path": string | null,
-"bio": string | null,
-"campus_id": string,
-"created_at": string,
-"display_name": string,
-"id": string,
-"text_contacts_on_missed_check_in": boolean
-            }
-                          SetofOptions: {
-        from: "*"
-        to: "profiles"
-        isOneToOne: true
-        isSetofReturn: false
-      } },
 "update_profile":
 { Args: { "p_campus_id": string,"p_display_name": string }; Returns: {
               "age_confirmed_at": string,

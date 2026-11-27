@@ -20,12 +20,15 @@ type Props = {
   state: HeadingHome;
   /** Your SOS is still on: "I'm home" waits until it's resolved. */
   sosOpen: boolean;
+  /** In a designated driver's car: their name, shown instead of "Getting a ride". */
+  ridingWith?: string | null;
   onArrived: () => void;
   onChanged: () => void;
 };
 
-export function HeadingHomeCard({ sessionId, state, sosOpen, onArrived, onChanged }: Props) {
+export function HeadingHomeCard({ sessionId, state, sosOpen, ridingWith, onArrived, onChanged }: Props) {
   const theme = useTheme();
+  const how = ridingWith ? `Riding with ${ridingWith}` : travelLabel(state.travel);
   const [busy, setBusy] = useState<'home' | 'time' | 'cancel' | 'directions' | null>(null);
   const late = state.stage >= 1;
 
@@ -64,12 +67,12 @@ export function HeadingHomeCard({ sessionId, state, sosOpen, onArrived, onChange
       <View
         style={styles.header}
         accessible
-        accessibilityLabel={`You’re heading home. ${travelLabel(state.travel)}, home by about ${formatTime(state.eta)}.`}>
+        accessibilityLabel={`You’re heading home. ${how}, home by about ${formatTime(state.eta)}.`}>
         <Icon name="house.fill" size={28} color={state.stage >= 2 ? 'dangerText' : 'primaryText'} />
         <View style={styles.flex}>
           <ThemedText type="heading">{late ? 'Home yet?' : 'You’re heading home'}</ThemedText>
           <ThemedText themeColor="textSecondary">
-            {travelLabel(state.travel)} · home by about {formatTime(state.eta)}
+            {how} · home by about {formatTime(state.eta)}
           </ThemedText>
           {state.stage >= 2 ? (
             <ThemedText themeColor="dangerText">Your group was told you’re not home yet.</ThemedText>

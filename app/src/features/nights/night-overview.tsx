@@ -21,7 +21,8 @@ import { MAX_PEOPLE, nightActions } from '@/features/nights/format';
 import { formatTime, formatWhen } from '@/features/plans/format';
 import { getHome } from '@/features/rides/get-home-button';
 import { useTheme } from '@/hooks/use-theme';
-import { api, toApiError, type NightSummary, type SessionParticipant, type SosAlert } from '@/services';
+import { myRide } from '@/features/drivers/format';
+import { api, toApiError, type Car, type NightSummary, type SessionParticipant, type SosAlert } from '@/services';
 
 /** The night Home focuses on: the live one, else the soonest planned one. */
 export function currentNight(nights: NightSummary[]): NightSummary | null {
@@ -87,14 +88,66 @@ function ActionRow({
   );
 }
 
+/**
+ * Right on Home when it matters: your driver is leaving and you're not in yet ("I'm in the
+ * car"), or they left without you. Everything else about rides is on the night screen.
+ */
+function RideAlert({
+  sessionId,
+  cars,
+  myUserId,
+  busy,
+  run,
+}: {
+  sessionId: string;
+  cars: Car[];
+  myUserId: string | null;
+  busy: boolean;
+  run: (action: () => Promise<unknown>) => Promise<void>;
+}) {
+  const theme = useTheme();
+  const ride = myRide(cars, myUserId);
+  const waiting = ride.role === 'rider' && ride.car.status === 'leaving' && ride.rider.inCarAt === null;
+  if (!waiting && ride.role !== 'left_behind') return null;
+  const driver = ride.car.driver.displayName;
+  return (
+    <View style={[styles.ride, { backgroundColor: theme.surface, borderColor: theme.danger }]}>
+      <View style={styles.rideText} accessible accessibilityRole="header">
+        <Icon name="car.fill" size={26} color="dangerText" />
+        <View style={styles.flex}>
+          <ThemedText type="heading" themeColor="dangerText">
+            {waiting ? `${driver} is leaving soon` : `${driver} left without you`}
+          </ThemedText>
+          <ThemedText themeColor="textSecondary">
+            {waiting ? 'Tap “I’m in the car” when you get in.' : 'Your night was told. Find another way home.'}
+          </ThemedText>
+        </View>
+      </View>
+      {waiting ? (
+        <Button
+          label="I’m in the car"
+          icon="checkmark"
+          busy={busy}
+          onPress={() => void run(() => api.drivers.inTheCar(sessionId))}
+          accessibilityHint={`Tells ${driver} you're in`}
+        />
+      ) : (
+        <Button label="See other rides" variant="secondary" onPress={() => openNight(sessionId)} />
+      )}
+    </View>
+  );
+}
+
 type Props = {
   night: NightSummary;
   participants: SessionParticipant[];
   openSos: SosAlert[];
+  /** Designated drivers' cars (live nights). */
+  cars: Car[];
   reload: () => Promise<unknown>;
 };
 
-export function NightOverview({ night, participants, openSos, reload }: Props) {
+export function NightOverview({ night, participants, openSos, cars, reload }: Props) {
   const theme = useTheme();
   const { user } = useAuth();
   const [busy, setBusy] = useState(false);
@@ -187,6 +240,8 @@ export function NightOverview({ night, participants, openSos, reload }: Props) {
           </Pressable>
         );
       })}
+
+      <RideAlert sessionId={night.id} cars={cars} myUserId={user?.id ?? null} busy={busy} run={run} />
 
       <HeroCard
         eyebrow={live ? 'Group active' : 'Planned'}
@@ -315,6 +370,8 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.three,
     minHeight: TapTarget + 8,
   },
+  ride: { gap: Spacing.three, padding: Spacing.four, borderRadius: Radius.lg, borderWidth: 2 },
+  rideText: { flexDirection: 'row', gap: Spacing.three, alignItems: 'flex-start' },
   action: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -324,6 +324,54 @@ export interface SosApi {
 }
 
 // ---------------------------------------------------------------------------
+// Designated drivers (seats, "I'm in the car", nobody left behind)
+// ---------------------------------------------------------------------------
+
+/** offering: taking riders. leaving: told riders to get in. driving: on the way (everyone's heading home). */
+export type DriverStatus = 'offering' | 'leaving' | 'driving';
+
+export type Rider = Person & {
+  inCarAt: string | null;
+  /** The driver marked them in (vs. the rider tapping it). */
+  markedByDriver: boolean;
+};
+
+export type Car = {
+  driver: Person;
+  seats: number;
+  status: DriverStatus;
+  leavingAt: string | null;
+  drivingAt: string | null;
+  /** Riders with a seat (left-behind riders aren't here). */
+  riders: Rider[];
+  /** People the driver left without; their seat is free. */
+  leftBehind: Person[];
+};
+
+export interface DriversApi {
+  /** Cars in a night you're in (RLS). */
+  list(sessionId: string): Promise<Car[]>;
+  /** "I'll drive", or change your seat count (1-7). */
+  offer(sessionId: string, seats: number): Promise<void>;
+  /** Step down yourself, or (host/co-host) remove a driver. Not once driving. */
+  stop(sessionId: string, driverId?: string): Promise<void>;
+  rideWith(sessionId: string, driverId: string): Promise<void>;
+  leaveRide(sessionId: string): Promise<void>;
+  /** Driver adds someone in the night to their car. */
+  addRider(sessionId: string, riderId: string): Promise<void>;
+  removeRider(sessionId: string, riderId: string): Promise<void>;
+  /** Tells riders who aren't in yet to get in. */
+  leavingSoon(sessionId: string): Promise<void>;
+  /** Yourself, or (driver) one of your riders. */
+  inTheCar(sessionId: string, riderId?: string): Promise<void>;
+  /**
+   * Everyone in the car heads home with this ETA. Throws riders_not_in_car unless
+   * leaveBehind is true (then those riders and the night are told). Returns the ETA.
+   */
+  startDriving(sessionId: string, eta: Date, leaveBehind: boolean): Promise<Date>;
+}
+
+// ---------------------------------------------------------------------------
 // Activity (alerts the server sent you during nights you're in)
 // ---------------------------------------------------------------------------
 
@@ -336,14 +384,21 @@ export type ActivityKind =
   | 'check_in_ok'
   | 'heading_home'
   | 'got_home'
-  | 'home_overdue';
+  | 'home_overdue'
+  | 'dd_leaving'
+  | 'dd_cancelled'
+  | 'dd_not_in_car'
+  | 'dd_left_behind';
 
 export type ActivityAlert = {
   id: string;
   kind: ActivityKind;
   sessionId: string;
   nightTitle: string;
-  /** Who it's about (for SOS replies: who replied; for a resolved SOS: who resolved it). */
+  /**
+   * Who it's about (for SOS replies: who replied; for a resolved SOS: who resolved it;
+   * driver alerts: the driver for leaving/cancelled, the rider for not in car/left behind).
+   */
   subject: Person;
   createdAt: string;
   /** For SOS kinds: the SOS it belongs to. */
@@ -440,6 +495,7 @@ export interface Api {
   friends: FriendsApi;
   location: LocationApi;
   sos: SosApi;
+  drivers: DriversApi;
   activity: ActivityApi;
   contacts: ContactsApi;
   tracking: TrackingApi;
