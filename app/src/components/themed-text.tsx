@@ -17,7 +17,7 @@ export function ThemedText({ style, type = 'default', themeColor, ...rest }: The
 }
 
 // Sizes follow iOS text styles (Large Title 34, Title 3 ~22, Body 17, Subheadline 15).
-// Phylax headings are big and light with tight tracking; labels above them are small caps ("eyebrow").
+// Headings are big and light with tight tracking; labels above them are small caps ("eyebrow").
 const styles = StyleSheet.create({
   title: { fontSize: 32, lineHeight: 38, fontWeight: '500', letterSpacing: -0.6 },
   heading: { fontSize: 22, lineHeight: 28, fontWeight: '600', letterSpacing: -0.3 },

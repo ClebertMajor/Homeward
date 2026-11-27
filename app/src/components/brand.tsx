@@ -1,4 +1,4 @@
-// Phylax brand pieces: logo, wordmark, green hero card, status pills and dots.
+// Brand pieces: logo, wordmark, green hero card, status pills and dots.
 import type { ReactNode } from 'react';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
 

@@ -158,6 +158,8 @@ number 225-578-3231 verified on lsu.edu the same day. LSU also offers Safe Trans
 ## 2026-11-06 — Working name: Homeward
 Name is expected to change. Only `APP_NAME` (server) and the app display-name setting
 hold it. Permanent identifiers use the neutral `safetyapp`. Trademark check pending.
+Briefly renamed to Phylax in the app on 2026-11-24 (UI redesign); back to Homeward on
+2026-11-26. Server texts (`app_settings.app_name`) stayed Homeward throughout.
 
 ## 2026-11-06 — Backend: Supabase
 Postgres + Row Level Security fits the "access control lives in the database" rule.
