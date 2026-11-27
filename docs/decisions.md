@@ -2,6 +2,14 @@
 
 Newest first. One entry per decision: what, why, date.
 
+## 2026-11-26 — Designated drivers (MVP feature 7)
+A driver offers seats; riders claim one (or the driver adds them). "Leaving soon" asks
+riders to tap "I'm in the car" (driver can mark them in). Nobody left behind: 10 minutes
+after "Leaving soon" the server tells the driver and the night about anyone not in the car;
+driving off without someone needs an explicit choice and tells them and the night.
+"Start driving" puts the driver and riders into heading home ("Riding with Maya") with the
+driver's ETA, reusing the existing ETA ladder. Tables session_drivers / session_riders
+(RLS: people in the night), deleted when the night ends. Built DB first, app second.
 ## 2026-11-26 — Activity tab
 One place for what needs you (invites, join requests for nights you host, friend
 requests) and what happened in nights you're in (SOS, replies, check-ins, heading home).
