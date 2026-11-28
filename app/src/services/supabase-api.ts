@@ -876,7 +876,8 @@ async function toSosAlerts(rows: SosRow[]): Promise<SosAlert[]> {
     supabase.from('sos_acks').select('sos_id, user_id, acked_at').in('sos_id', ids).order('acked_at'),
   ]);
   const replies = unwrap(replyResult);
-  const acks = unwrap(ackResult);
+  // "Saw it" is extra: if it can't load, still show the SOS (the SOS screen must always work).
+  const acks = ackResult.error ? [] : (ackResult.data ?? []);
   const names = await namesFor([
     ...rows.map((r) => r.user_id),
     ...replies.map((r) => r.user_id),
