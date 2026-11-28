@@ -21,11 +21,13 @@ export function replyButtonLabel(reply: SosReply): string {
 
 /** "Ana is on the way" (you = the person reading it; for the sender, "calling you"). */
 export function replyLine(name: string, reply: SosReply, aboutYou: boolean): string {
+  // "You are", not "You is".
+  const is = name === 'You' ? 'are' : 'is';
   switch (reply) {
     case 'on_my_way':
-      return `${name} is on the way`;
+      return `${name} ${is} on the way`;
     case 'calling':
-      return aboutYou ? `${name} is calling you` : `${name} is calling them`;
+      return aboutYou ? `${name} ${is} calling you` : `${name} ${is} calling them`;
     case 'called_911':
       return `${name} called 911`;
   }

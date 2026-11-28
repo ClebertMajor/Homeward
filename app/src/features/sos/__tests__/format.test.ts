@@ -22,6 +22,8 @@ describe('SOS wording', () => {
     expect(replyLine('Sam', 'calling', false)).toBe('Sam is calling them');
     expect(replyLine('Sam', 'on_my_way', false)).toBe('Sam is on the way');
     expect(replyLine('Sam', 'called_911', true)).toBe('Sam called 911');
+    expect(replyLine('You', 'on_my_way', false)).toBe('You are on the way');
+    expect(replyLine('You', 'calling', false)).toBe('You are calling them');
   });
 
   it('shows battery as a percentage', () => {
