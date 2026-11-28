@@ -1,7 +1,11 @@
 // SOS wording. Casual and clear; never promises protection (the app doesn't replace 911).
 import type { SosAlert, SosReply } from '@/services';
 
-export const REPLIES: readonly SosReply[] = ['on_my_way', 'calling', 'called_911'];
+/**
+ * Reply buttons on someone else's SOS. "Called 911" is no longer offered (the red Call 911
+ * button is right below), but older replies still show up in the list.
+ */
+export const REPLIES: readonly SosReply[] = ['on_my_way', 'calling'];
 
 /** Button text for a reply. */
 export function replyButtonLabel(reply: SosReply): string {
@@ -54,4 +58,12 @@ export function sosIdFromData(data: unknown): string | null {
 /** Turns a +1 phone number into something tappable. */
 export function telUrl(phone: string): string {
   return `tel:${phone.replace(/[^\d+]/g, '')}`;
+}
+
+/**
+ * Directions to a spot in Apple Maps (opens the Maps app on iPhone). Travel mode is left to
+ * Maps so it uses whatever you usually pick.
+ */
+export function directionsUrl(latitude: number, longitude: number): string {
+  return `https://maps.apple.com/?daddr=${latitude.toFixed(6)},${longitude.toFixed(6)}`;
 }

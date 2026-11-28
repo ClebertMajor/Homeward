@@ -10,14 +10,16 @@ import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/features/auth/auth-provider';
 import { formatBirthDateInput, parseBirthDate } from '@/features/auth/birth-date';
+import { normalizeUsPhone } from '@/features/contacts/format';
 import { api, toApiError, type Campus } from '@/services';
 
-type FieldErrors = { name?: string; birthDate?: string; campus?: string; form?: string };
+type FieldErrors = { name?: string; birthDate?: string; phone?: string; campus?: string; form?: string };
 
 export default function OnboardingScreen() {
   const { refreshProfile } = useAuth();
   const [name, setName] = useState('');
   const [birthDate, setBirthDate] = useState('');
+  const [phone, setPhone] = useState('');
   const [campuses, setCampuses] = useState<Campus[]>([]);
   const [campusId, setCampusId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -39,12 +41,16 @@ export default function OnboardingScreen() {
     if (!name.trim()) next.name = 'Add your first name or a nickname.';
     if (!iso) next.birthDate = 'Enter your birth date as MM/DD/YYYY.';
     if (!campusId) next.campus = 'Pick your campus.';
+    const e164 = phone.trim() ? normalizeUsPhone(phone) : null;
+    if (phone.trim() && !e164) next.phone = 'Enter a US mobile number with area code, or leave it blank.';
     setErrors(next);
     if (!iso || !campusId || Object.keys(next).length > 0) return;
 
     setBusy(true);
     try {
       await api.profiles.completeSignup({ displayName: name, birthDate: iso, campusId });
+      // Optional, and you can add it later in Settings, so a failure here doesn't stop signup.
+      if (e164) await api.profiles.setMyPhone(e164).catch(() => undefined);
       await refreshProfile();
     } catch (e) {
       const err = toApiError(e);
@@ -86,6 +92,17 @@ export default function OnboardingScreen() {
         keyboardType="number-pad"
         placeholder="MM/DD/YYYY"
         autoComplete="birthdate-full"
+      />
+
+      <TextField
+        label="Your mobile number (optional)"
+        value={phone}
+        onChangeText={setPhone}
+        error={errors.phone}
+        hint="Only shared with your night if you send an SOS, so they can call you."
+        keyboardType="phone-pad"
+        textContentType="telephoneNumber"
+        autoComplete="tel"
       />
 
       <View style={styles.block}>

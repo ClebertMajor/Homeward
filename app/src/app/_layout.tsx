@@ -94,6 +94,7 @@ function RootNavigator() {
         <Stack.Screen name="contacts/new" options={{ headerShown: true, title: 'Add a contact', presentation: 'modal' }} />
         <Stack.Screen name="contacts/[id]" options={{ headerShown: true, title: '' }} />
         <Stack.Screen name="home-place" options={{ headerShown: true, title: 'Your Home' }} />
+        <Stack.Screen name="my-phone" options={{ headerShown: true, title: 'Your phone number' }} />
         <Stack.Screen
           name="plans/new"
           options={{ headerShown: true, title: 'Plan a night', presentation: 'modal' }}
