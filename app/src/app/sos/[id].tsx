@@ -2,7 +2,7 @@
 // Everyone else in the night sees where they are, replies, and can call for help.
 // Also shows "Sending…" while the phone retries with no signal.
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Linking, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
@@ -73,6 +73,18 @@ export default function SosScreen() {
     return () => clearInterval(timer);
   }, [isOpen, reload]);
 
+  // Opening someone else's open SOS counts as seeing it: the repeat alerts to you stop and
+  // the sender sees you saw it. Once per SOS; the server ignores repeats anyway.
+  const acked = useRef<string | null>(null);
+  const othersOpenSos = isOpen && data?.alert && data.alert.userId !== user?.id ? data.alert.id : null;
+  useEffect(() => {
+    if (!othersOpenSos || acked.current === othersOpenSos) return;
+    acked.current = othersOpenSos;
+    api.sos.ack(othersOpenSos).catch(() => {
+      acked.current = null; // try again on the next refresh
+    });
+  }, [othersOpenSos, data]);
+
   async function run(action: () => Promise<void>) {
     try {
       await action();
@@ -128,6 +140,8 @@ export default function SosScreen() {
   const nameOf = (userId: string | null) =>
     userId === user?.id ? 'you' : (participants.find((p) => p.userId === userId)?.displayName ?? 'someone');
   const battery = batteryLabel(alert.batteryLevel);
+  // Saw it but hasn't replied (replies already say they've seen it).
+  const seenOnly = alert.seenBy.filter((s) => !alert.responses.some((r) => r.userId === s.userId));
 
   function respond(reply: SosReply) {
     void run(() => api.sos.respond(alert.id, reply));
@@ -275,21 +289,31 @@ export default function SosScreen() {
       ) : null}
 
       <Section title="Responses">
-        {alert.responses.length === 0 ? (
+        {alert.responses.length === 0 && seenOnly.length === 0 ? (
           <Row
             title={isMine && isOpen ? 'Your night got an alert' : 'No responses'}
-            subtitle={isMine && isOpen ? 'Replies show up here.' : undefined}
+            subtitle={isMine && isOpen ? 'Replies show up here. It keeps alerting anyone who hasn’t seen it.' : undefined}
             icon="bell"
           />
         ) : (
-          alert.responses.map((r) => (
-            <Row
-              key={r.userId}
-              title={replyLine(r.userId === user?.id ? 'You' : r.displayName, r.response, isMine)}
-              subtitle={formatAge(r.updatedAt)}
-              icon={r.response === 'called_911' ? 'phone.fill' : r.response === 'calling' ? 'phone' : 'figure.walk'}
-            />
-          ))
+          <>
+            {alert.responses.map((r) => (
+              <Row
+                key={r.userId}
+                title={replyLine(r.userId === user?.id ? 'You' : r.displayName, r.response, isMine)}
+                subtitle={formatAge(r.updatedAt)}
+                icon={r.response === 'called_911' ? 'phone.fill' : r.response === 'calling' ? 'phone' : 'figure.walk'}
+              />
+            ))}
+            {seenOnly.map((s) => (
+              <Row
+                key={`seen-${s.userId}`}
+                title={s.userId === user?.id ? 'You saw it' : `${s.displayName} saw it`}
+                subtitle={formatAge(s.seenAt)}
+                icon="eye"
+              />
+            ))}
+          </>
         )}
       </Section>
 

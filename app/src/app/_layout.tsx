@@ -13,6 +13,7 @@ import { registerForPush } from '@/features/checkins/push';
 import { configureReminderDisplay, sessionIdFrom } from '@/features/checkins/reminders';
 import { LocationSharingProvider } from '@/features/location/location-sharing-provider';
 import { sosIdFromData } from '@/features/sos/format';
+import { SosAlarm } from '@/features/sos/sos-alarm';
 import { SosProvider } from '@/features/sos/sos-provider';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
@@ -59,55 +60,59 @@ function RootNavigator() {
   // Each screen is reachable only in the matching auth state; Expo Router
   // redirects automatically when the state changes.
   return (
-    <Stack
-      screenOptions={{
-        headerShown: false,
-        headerStyle: { backgroundColor: theme.background },
-        headerTintColor: theme.primaryText,
-        headerTitleStyle: { color: theme.text },
-        headerLargeTitleStyle: { color: theme.text },
-        headerShadowVisible: false,
-        headerBackButtonDisplayMode: 'minimal',
-        contentStyle: { backgroundColor: theme.background },
-      }}>
-      <Stack.Protected guard={status === 'signedOut'}>
-        <Stack.Screen name="sign-in" />
-      </Stack.Protected>
-      <Stack.Protected guard={status === 'needsProfile'}>
-        <Stack.Screen name="onboarding" />
-      </Stack.Protected>
-      <Stack.Protected guard={status === 'profileError'}>
-        <Stack.Screen name="retry" />
-      </Stack.Protected>
-      <Stack.Protected guard={status === 'needsPassword'}>
-        <Stack.Screen name="set-password" />
-      </Stack.Protected>
-      <Stack.Protected guard={status === 'ready'}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="join" options={{ headerShown: true, title: 'Join with a code', presentation: 'modal' }} />
-        <Stack.Screen name="invite/[id]" options={{ headerShown: true, title: 'Invite people', presentation: 'modal' }} />
-        <Stack.Screen name="change-password" options={{ headerShown: true, title: 'Change password' }} />
-        <Stack.Screen name="sessions/[id]" options={{ headerShown: true, title: '' }} />
-        <Stack.Screen name="sos/index" options={{ headerShown: true, title: 'Emergency' }} />
-        <Stack.Screen name="sos/[id]" options={{ headerShown: true, title: 'SOS' }} />
-        <Stack.Screen name="contacts/index" options={{ headerShown: true, title: 'Emergency contacts' }} />
-        <Stack.Screen name="contacts/new" options={{ headerShown: true, title: 'Add a contact', presentation: 'modal' }} />
-        <Stack.Screen name="contacts/[id]" options={{ headerShown: true, title: '' }} />
-        <Stack.Screen name="home-place" options={{ headerShown: true, title: 'Your Home' }} />
-        <Stack.Screen name="my-phone" options={{ headerShown: true, title: 'Your phone number' }} />
-        <Stack.Screen
-          name="plans/new"
-          options={{ headerShown: true, title: 'Plan a night', presentation: 'modal' }}
-        />
-      </Stack.Protected>
-      {/* An emergency contact's SOS link works signed in or out (the token is the key).
-          Not while loading: then it would be the only screen allowed, and the app would
-          open on it at launch instead of waiting for sign-in to load. Declared last so it's
-          never the first choice for signed-in or signed-out people either. */}
-      <Stack.Protected guard={status !== 'loading'}>
-        <Stack.Screen name="track/[token]" options={{ headerShown: true, title: 'SOS' }} />
-      </Stack.Protected>
-    </Stack>
+    <>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          headerStyle: { backgroundColor: theme.background },
+          headerTintColor: theme.primaryText,
+          headerTitleStyle: { color: theme.text },
+          headerLargeTitleStyle: { color: theme.text },
+          headerShadowVisible: false,
+          headerBackButtonDisplayMode: 'minimal',
+          contentStyle: { backgroundColor: theme.background },
+        }}>
+        <Stack.Protected guard={status === 'signedOut'}>
+          <Stack.Screen name="sign-in" />
+        </Stack.Protected>
+        <Stack.Protected guard={status === 'needsProfile'}>
+          <Stack.Screen name="onboarding" />
+        </Stack.Protected>
+        <Stack.Protected guard={status === 'profileError'}>
+          <Stack.Screen name="retry" />
+        </Stack.Protected>
+        <Stack.Protected guard={status === 'needsPassword'}>
+          <Stack.Screen name="set-password" />
+        </Stack.Protected>
+        <Stack.Protected guard={status === 'ready'}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="join" options={{ headerShown: true, title: 'Join with a code', presentation: 'modal' }} />
+          <Stack.Screen name="invite/[id]" options={{ headerShown: true, title: 'Invite people', presentation: 'modal' }} />
+          <Stack.Screen name="change-password" options={{ headerShown: true, title: 'Change password' }} />
+          <Stack.Screen name="sessions/[id]" options={{ headerShown: true, title: '' }} />
+          <Stack.Screen name="sos/index" options={{ headerShown: true, title: 'Emergency' }} />
+          <Stack.Screen name="sos/[id]" options={{ headerShown: true, title: 'SOS' }} />
+          <Stack.Screen name="contacts/index" options={{ headerShown: true, title: 'Emergency contacts' }} />
+          <Stack.Screen name="contacts/new" options={{ headerShown: true, title: 'Add a contact', presentation: 'modal' }} />
+          <Stack.Screen name="contacts/[id]" options={{ headerShown: true, title: '' }} />
+          <Stack.Screen name="home-place" options={{ headerShown: true, title: 'Your Home' }} />
+          <Stack.Screen name="my-phone" options={{ headerShown: true, title: 'Your phone number' }} />
+          <Stack.Screen
+            name="plans/new"
+            options={{ headerShown: true, title: 'Plan a night', presentation: 'modal' }}
+          />
+        </Stack.Protected>
+        {/* An emergency contact's SOS link works signed in or out (the token is the key).
+            Not while loading: then it would be the only screen allowed, and the app would
+            open on it at launch instead of waiting for sign-in to load. Declared last so it's
+            never the first choice for signed-in or signed-out people either. */}
+        <Stack.Protected guard={status !== 'loading'}>
+          <Stack.Screen name="track/[token]" options={{ headerShown: true, title: 'SOS' }} />
+        </Stack.Protected>
+      </Stack>
+      {/* An SOS arriving while the app is open takes over the screen until you open it. */}
+      {status === 'ready' ? <SosAlarm /> : null}
+    </>
   );
 }
 

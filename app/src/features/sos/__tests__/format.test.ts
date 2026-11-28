@@ -1,6 +1,6 @@
 import type { SosAlert } from '@/services';
 
-import { batteryLabel, directionsUrl, endedTitle, REPLIES, replyLine, sosIdFromData, telUrl } from '../format';
+import { batteryLabel, directionsUrl, endedTitle, REPLIES, replyLine, sosAlarmFrom, sosIdFromData, telUrl } from '../format';
 
 const base: SosAlert = {
   id: 's',
@@ -14,6 +14,7 @@ const base: SosAlert = {
   resolvedAt: '',
   resolvedBy: 'u',
   responses: [],
+  seenBy: [],
 };
 
 describe('SOS wording', () => {
@@ -50,6 +51,19 @@ describe('SOS wording', () => {
 
   it('offers On my way and Calling them, not Called 911', () => {
     expect(REPLIES).toEqual(['on_my_way', 'calling']);
+  });
+
+  it('sounds the in-app alarm for a new SOS or a repeat, nothing else', () => {
+    expect(sosAlarmFrom({ title: 'SOS from Ana', body: 'Needs help', data: { kind: 'sos', sosId: 'x' } })).toEqual({
+      sosId: 'x',
+      title: 'SOS from Ana',
+      body: 'Needs help',
+    });
+    expect(sosAlarmFrom({ title: 'SOS from Ana', data: { kind: 'sos_repeat', sosId: 'x' } })?.sosId).toBe('x');
+    expect(sosAlarmFrom({ title: 'Sam is on the way', data: { kind: 'sos_response', sosId: 'x' } })).toBeNull();
+    expect(sosAlarmFrom({ title: 'Ana is safe', data: { kind: 'sos_resolved', sosId: 'x' } })).toBeNull();
+    expect(sosAlarmFrom({ title: 'SOS', data: { kind: 'sos' } })).toBeNull();
+    expect(sosAlarmFrom({ title: 'Time to check in', data: null })).toBeNull();
   });
 
   it('links to Apple Maps directions', () => {

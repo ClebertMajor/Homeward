@@ -301,6 +301,8 @@ export type SosAlert = {
   resolvedAt: string | null;
   resolvedBy: string | null;
   responses: SosResponseEntry[];
+  /** People who opened it (other than the sender), oldest first. */
+  seenBy: { userId: string; displayName: string; seenAt: string }[];
 };
 
 export type SosSend = {
@@ -318,6 +320,8 @@ export interface SosApi {
   /** Fresh location/battery while it's open. False if it's no longer open. */
   update(id: string, fix: LocationFix, batteryLevel: number | null): Promise<boolean>;
   respond(id: string, reply: SosReply): Promise<void>;
+  /** You opened someone else's SOS: stops the repeat alerts to you and tells the sender you saw it. */
+  ack(id: string): Promise<void>;
   /** You, or a host/co-host. */
   resolve(id: string, outcome: 'resolved' | 'false_alarm'): Promise<void>;
   get(id: string): Promise<SosAlert | null>;
