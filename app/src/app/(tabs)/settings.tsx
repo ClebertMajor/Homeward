@@ -232,6 +232,12 @@ export default function SettingsScreen() {
           <Row title="Emergency contacts" icon="person.crop.circle.badge.exclamationmark" onPress={() => router.push('/contacts')} />
         ) : null}
         <Row title="Home" subtitle="Used for rides home" icon="house" onPress={() => router.push('/home-place')} />
+        <Row
+          title="Your phone number"
+          subtitle="So your night can call you during an SOS"
+          icon="phone"
+          onPress={() => router.push('/my-phone')}
+        />
       </Section>
 
       <Section title="Location">

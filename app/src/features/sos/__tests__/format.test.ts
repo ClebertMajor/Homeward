@@ -1,6 +1,6 @@
 import type { SosAlert } from '@/services';
 
-import { batteryLabel, endedTitle, replyLine, sosIdFromData, telUrl } from '../format';
+import { batteryLabel, directionsUrl, endedTitle, REPLIES, replyLine, sosIdFromData, telUrl } from '../format';
 
 const base: SosAlert = {
   id: 's',
@@ -22,6 +22,8 @@ describe('SOS wording', () => {
     expect(replyLine('Sam', 'calling', false)).toBe('Sam is calling them');
     expect(replyLine('Sam', 'on_my_way', false)).toBe('Sam is on the way');
     expect(replyLine('Sam', 'called_911', true)).toBe('Sam called 911');
+    expect(replyLine('You', 'on_my_way', false)).toBe('You are on the way');
+    expect(replyLine('You', 'calling', false)).toBe('You are calling them');
   });
 
   it('shows battery as a percentage', () => {
@@ -44,5 +46,13 @@ describe('SOS wording', () => {
   it('makes phone numbers tappable', () => {
     expect(telUrl('+1 225-578-3231')).toBe('tel:+12255783231');
     expect(telUrl('911')).toBe('tel:911');
+  });
+
+  it('offers On my way and Calling them, not Called 911', () => {
+    expect(REPLIES).toEqual(['on_my_way', 'calling']);
+  });
+
+  it('links to Apple Maps directions', () => {
+    expect(directionsUrl(30.4133, -91.18)).toBe('https://maps.apple.com/?daddr=30.413300,-91.180000');
   });
 });

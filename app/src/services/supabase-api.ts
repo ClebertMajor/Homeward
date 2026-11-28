@@ -178,6 +178,12 @@ export const supabaseApi: Api = {
       if (!path) return null;
       return (await signedPhotoUrls([path])).get(path) ?? null;
     },
+    async getMyPhone() {
+      return unwrapMaybe(await supabase.rpc('my_phone'));
+    },
+    async setMyPhone(phone) {
+      check(await supabase.rpc('set_my_phone', { p_phone: phone }));
+    },
     async deleteMyAccount() {
       // Delete your photo files first (your profile going away also makes them unreadable).
       const userId = await requireUserId();
@@ -511,6 +517,9 @@ export const supabaseApi: Api = {
     async get(id) {
       const rows = unwrap(await supabase.from('sos_alerts').select(SOS_COLUMNS).eq('id', id));
       return (await toSosAlerts(rows))[0] ?? null;
+    },
+    async callerPhone(id) {
+      return unwrapMaybe(await supabase.rpc('sos_caller_phone', { p_sos_id: id }));
     },
     async listOpen(sessionId) {
       const rows = unwrap(

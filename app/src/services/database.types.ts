@@ -448,6 +448,9 @@ isOneToOne: false
 "my_invite_code":
 { Args: { "p_session_id": string }; Returns: string
                            },
+"my_phone":
+{ Args: Record<PropertyKey, never>; Returns: string | null
+                           },
 "offer_to_drive":
 { Args: { "p_seats": number,"p_session_id": string }; Returns: undefined
                            },
@@ -493,6 +496,9 @@ isOneToOne: false
 "send_sos":
 { Args: { "p_accuracy_m"?: number,"p_battery_level"?: number,"p_id": string,"p_latitude"?: number,"p_location_at"?: string,"p_longitude"?: number,"p_session_id": string,"p_triggered_at"?: string }; Returns: string
                            },
+"sos_caller_phone":
+{ Args: { "p_sos_id": string }; Returns: string | null
+                           },
 "set_check_in_interval":
 { Args: { "p_minutes": number,"p_session_id": string }; Returns: string | null
                            },
@@ -513,6 +519,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"set_my_phone":
+{ Args: { "p_phone": string | null }; Returns: undefined
+                           },
 "set_location_sharing":
 { Args: { "p_session_id": string,"p_state": string }; Returns: string
                            },

@@ -2,7 +2,7 @@
 // Everyone else in the night sees where they are, replies, and can call for help.
 // Also shows "Sending…" while the phone retries with no signal.
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Linking, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
@@ -17,7 +17,16 @@ import { formatAge } from '@/features/location/sharing';
 import { isManager } from '@/features/nights/format';
 import { formatTime } from '@/features/plans/format';
 import { EmergencyCalls } from '@/features/sos/emergency-calls';
-import { batteryLabel, endedTitle, REPLIES, replyButtonLabel, replyLine } from '@/features/sos/format';
+import { displayPhone } from '@/features/contacts/format';
+import {
+  batteryLabel,
+  directionsUrl,
+  endedTitle,
+  REPLIES,
+  replyButtonLabel,
+  replyLine,
+  telUrl,
+} from '@/features/sos/format';
 import { GetHomeButton } from '@/features/rides/get-home-button';
 import { useSos } from '@/features/sos/sos-provider';
 import { useFocusLoad } from '@/hooks/use-focus-load';
@@ -36,6 +45,7 @@ export default function SosScreen() {
   const id = sos.mergedInto.get(routeId) ?? routeId;
   const sending = sos.pendingIds.has(id);
   const failure = sos.failures.get(id);
+  const [lookingUpPhone, setLookingUpPhone] = useState(false);
 
   const load = useCallback(async () => {
     const [alert, campuses] = await Promise.all([api.sos.get(id), api.profiles.listCampuses()]);
@@ -121,6 +131,46 @@ export default function SosScreen() {
 
   function respond(reply: SosReply) {
     void run(() => api.sos.respond(alert.id, reply));
+  }
+
+  // "On my way": tell the night, and open directions to them in Apple Maps.
+  function onMyWay() {
+    respond('on_my_way');
+    const spot = alert.location;
+    if (!spot) {
+      Alert.alert('No location yet', `${alert.displayName}’s phone hasn’t shared where they are. Try calling them.`);
+      return;
+    }
+    void Linking.openURL(directionsUrl(spot.latitude, spot.longitude)).catch(() =>
+      Alert.alert('Couldn’t open Maps', 'Use the map above to find them.'),
+    );
+  }
+
+  // "Calling them": call the sender. If they never added a number, say so and don't
+  // tell the night anyone is calling.
+  async function callThem() {
+    setLookingUpPhone(true);
+    let phone: string | null;
+    try {
+      phone = await api.sos.callerPhone(alert.id);
+    } catch (e) {
+      Alert.alert('That didn’t work', toApiError(e).message);
+      return;
+    } finally {
+      setLookingUpPhone(false);
+    }
+    if (!phone) {
+      Alert.alert(
+        `${alert.displayName} hasn’t added a phone number`,
+        'They didn’t set one up, so there’s no number to call. Try finding them on the map, or call 911 if they’re in danger.',
+      );
+      return;
+    }
+    const number = phone;
+    respond('calling');
+    void Linking.openURL(telUrl(number)).catch(() =>
+      Alert.alert('Couldn’t start the call', `Dial ${displayPhone(number)} from your phone app.`),
+    );
   }
 
   function resolve(outcome: 'resolved' | 'false_alarm') {
@@ -210,9 +260,15 @@ export default function SosScreen() {
             <Button
               key={r}
               label={myReply === r ? `${replyButtonLabel(r)} ✓` : replyButtonLabel(r)}
+              icon={r === 'on_my_way' ? 'map' : 'phone'}
               variant={myReply === r ? 'primary' : 'secondary'}
-              onPress={() => respond(r)}
-              accessibilityHint={myReply === r ? 'Your reply' : 'Tells everyone in the night'}
+              busy={r === 'calling' && lookingUpPhone}
+              onPress={r === 'on_my_way' ? onMyWay : () => void callThem()}
+              accessibilityHint={
+                r === 'on_my_way'
+                  ? 'Tells everyone in the night and opens directions in Maps'
+                  : `Calls ${alert.displayName} and tells everyone in the night`
+              }
             />
           ))}
         </View>

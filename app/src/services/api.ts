@@ -45,6 +45,10 @@ export interface ProfileApi {
   removePhoto(): Promise<Profile>;
   /** A short-lived link to a profile photo, or null if there isn't one or you can't see it. */
   photoUrl(path: string | null): Promise<string | null>;
+  /** Your phone number (+1XXXXXXXXXX) for SOS calls, or null. Only you see it outside an SOS. */
+  getMyPhone(): Promise<string | null>;
+  /** Null clears it. Throws invalid_phone. */
+  setMyPhone(phone: string | null): Promise<void>;
   deleteMyAccount(): Promise<void>;
 }
 
@@ -317,6 +321,8 @@ export interface SosApi {
   /** You, or a host/co-host. */
   resolve(id: string, outcome: 'resolved' | 'false_alarm'): Promise<void>;
   get(id: string): Promise<SosAlert | null>;
+  /** The sender's phone number, to call them. Null if they didn't add one. Open SOS in your night only. */
+  callerPhone(id: string): Promise<string | null>;
   /** Open SOS alerts in a night (RLS: only nights you're in). */
   listOpen(sessionId: string): Promise<SosAlert[]>;
   /** Your own open SOS alerts, in any night. */
