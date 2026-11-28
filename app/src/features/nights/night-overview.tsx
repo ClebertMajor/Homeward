@@ -17,7 +17,7 @@ import { useAuth } from '@/features/auth/auth-provider';
 import { checkInTone, groupCheckInTitle, isDueSoon, myCountdown, personCheckInLabel } from '@/features/checkins/format';
 import { syncReminder } from '@/features/checkins/reminders';
 import { formatAge } from '@/features/location/sharing';
-import { MAX_PEOPLE, nightActions } from '@/features/nights/format';
+import { MAX_PEOPLE, nightActions, roleLabel } from '@/features/nights/format';
 import { formatTime, formatWhen } from '@/features/plans/format';
 import { getHome } from '@/features/rides/get-home-button';
 import { useTheme } from '@/hooks/use-theme';
@@ -35,7 +35,8 @@ function openNight(id: string) {
 }
 
 function personLine(p: SessionParticipant, live: boolean): string {
-  if (!live) return p.role === 'host' ? 'Host' : p.role === 'cohost' ? 'Co-host' : 'Going';
+  // The host/co-host tag sits next to the name, so the line just says they're going.
+  if (!live) return 'Going';
   if (p.headingHome) {
     return p.headingHome.stage >= 2
       ? `Not home yet (expected ${formatTime(p.headingHome.eta)})`
@@ -264,16 +265,32 @@ export function NightOverview({ night, participants, openSos, cars, reload }: Pr
         {ordered.map((p) => {
           const isMe = p.userId === user?.id;
           const line = personLine(p, live);
+          const tag = p.role === 'member' ? null : roleLabel(p.role);
           const tone = !live
             ? 'off'
             : p.headingHome && p.headingHome.stage >= 2
               ? 'danger'
               : checkInTone(p.checkIn);
           return (
-            <View key={p.userId} style={styles.person} accessible accessibilityLabel={`${isMe ? 'You' : p.displayName}, ${line}`}>
+            <View
+              key={p.userId}
+              style={styles.person}
+              accessible
+              accessibilityLabel={[isMe ? 'You' : p.displayName, tag, line].filter(Boolean).join(', ')}>
               <Avatar name={p.displayName} size={44} color={p.avatarColor} photoUrl={p.photoUrl} />
               <View style={styles.flex}>
-                <ThemedText type="defaultBold">{isMe ? 'You' : p.displayName}</ThemedText>
+                <View style={styles.nameRow}>
+                  <ThemedText type="defaultBold" style={styles.shrink} numberOfLines={1}>
+                    {isMe ? 'You' : p.displayName}
+                  </ThemedText>
+                  {tag ? (
+                    <View style={[styles.roleTag, { backgroundColor: theme.primarySoft }]}>
+                      <ThemedText type="smallBold" themeColor="primaryText">
+                        {tag}
+                      </ThemedText>
+                    </View>
+                  ) : null}
+                </View>
                 <ThemedText type="small" themeColor={tone === 'danger' ? 'dangerText' : 'textSecondary'}>
                   {line}
                 </ThemedText>
@@ -372,6 +389,9 @@ const styles = StyleSheet.create({
   },
   ride: { gap: Spacing.three, padding: Spacing.four, borderRadius: Radius.lg, borderWidth: 2 },
   rideText: { flexDirection: 'row', gap: Spacing.three, alignItems: 'flex-start' },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  shrink: { flexShrink: 1 },
+  roleTag: { paddingHorizontal: Spacing.two, paddingVertical: 2, borderRadius: Radius.pill },
   action: {
     flexDirection: 'row',
     alignItems: 'center',
