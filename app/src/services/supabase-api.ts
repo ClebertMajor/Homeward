@@ -511,6 +511,9 @@ export const supabaseApi: Api = {
     async respond(id, reply) {
       check(await supabase.rpc('respond_to_sos', { p_id: id, p_response: reply }));
     },
+    async ack(id) {
+      check(await supabase.rpc('ack_sos', { p_id: id }));
+    },
     async resolve(id, outcome) {
       check(await supabase.rpc('resolve_sos', { p_id: id, p_outcome: outcome }));
     },
@@ -867,17 +870,19 @@ function toSosStatus(value: string): SosStatus {
 
 async function toSosAlerts(rows: SosRow[]): Promise<SosAlert[]> {
   if (rows.length === 0) return [];
-  const replies = unwrap(
-    await supabase
-      .from('sos_responses')
-      .select('sos_id, user_id, response, updated_at')
-      .in(
-        'sos_id',
-        rows.map((r) => r.id),
-      )
-      .order('updated_at'),
-  );
-  const names = await namesFor([...rows.map((r) => r.user_id), ...replies.map((r) => r.user_id)]);
+  const ids = rows.map((r) => r.id);
+  const [replyResult, ackResult] = await Promise.all([
+    supabase.from('sos_responses').select('sos_id, user_id, response, updated_at').in('sos_id', ids).order('updated_at'),
+    supabase.from('sos_acks').select('sos_id, user_id, acked_at').in('sos_id', ids).order('acked_at'),
+  ]);
+  const replies = unwrap(replyResult);
+  // "Saw it" is extra: if it can't load, still show the SOS (the SOS screen must always work).
+  const acks = ackResult.error ? [] : (ackResult.data ?? []);
+  const names = await namesFor([
+    ...rows.map((r) => r.user_id),
+    ...replies.map((r) => r.user_id),
+    ...acks.map((r) => r.user_id),
+  ]);
   return rows.map((r) => ({
     id: r.id,
     sessionId: r.session_id,
@@ -898,6 +903,9 @@ async function toSosAlerts(rows: SosRow[]): Promise<SosAlert[]> {
         ? [{ userId: x.user_id, displayName: names.get(x.user_id) ?? 'Someone', response, updatedAt: x.updated_at }]
         : [];
     }),
+    seenBy: acks
+      .filter((x) => x.sos_id === r.id)
+      .map((x) => ({ userId: x.user_id, displayName: names.get(x.user_id) ?? 'Someone', seenAt: x.acked_at })),
   }));
 }
 

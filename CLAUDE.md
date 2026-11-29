@@ -100,6 +100,7 @@ These override convenience. If a task conflicts with one, stop and ask.
 **SOS**
 - Hold 2 seconds to arm, then a 5-second cancel window. Cancelled SOS sends nothing.
 - Payload: who, live location, time, battery. Recipients can reply "On my way" (opens Apple Maps directions to them) or "Calling them" (calls the sender's optional phone number; shown only to their night while the SOS is open). "Called 911" is no longer offered; the one-tap Call 911 button stays.
+- Until someone has seen it (opened it or replied), the server re-sends the SOS push every minute, up to 5 times. If the app is open, an incoming SOS takes over the screen and vibrates until tapped. iOS cannot make a notification ring continuously or stay on screen; louder or longer sounds need a dev build (custom sound, up to 30 s) or Critical Alerts (post-MVP).
 - Resolve or false alarm sends a follow-up to everyone (and to emergency contacts, when that feature is on).
 - Must be triggerable from a locked phone where iOS allows (Control Center, Action Button, Siri via App Intents). iOS does not let apps take over the power button; don't try.
 

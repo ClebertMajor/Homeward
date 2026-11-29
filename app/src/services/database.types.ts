@@ -315,6 +315,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"sos_acks": {
+                  Row: {
+                    "acked_at": string,"sos_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "acked_at"?: string,"sos_id": string,"user_id": string
+                  }
+                  Update: {
+                    "acked_at"?: string,"sos_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sos_acks_sos_id_fkey"
+      columns: ["sos_id"]
+isOneToOne: false
+      referencedRelation: "sos_alerts"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"sos_responses": {
                   Row: {
                     "response": string,"sos_id": string,"updated_at": string,"user_id": string
@@ -341,7 +361,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "add_emergency_contact":
+            "ack_sos":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
+"add_emergency_contact":
 { Args: { "p_name": string,"p_phone": string }; Returns: {
               "confirmed_at": string | null,
 "consent_sent_at": string | null,

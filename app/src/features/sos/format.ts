@@ -57,6 +57,19 @@ export function sosIdFromData(data: unknown): string | null {
   return typeof value === 'string' ? value : null;
 }
 
+export type SosAlarmInfo = { sosId: string; title: string; body: string | null };
+
+/** An incoming push that should sound the in-app alarm: a new SOS or its repeat. */
+export function sosAlarmFrom(content: { title?: string | null; body?: string | null; data?: unknown }): SosAlarmInfo | null {
+  const data = content.data;
+  if (typeof data !== 'object' || data === null || !('kind' in data)) return null;
+  const kind = (data as { kind?: unknown }).kind;
+  if (kind !== 'sos' && kind !== 'sos_repeat') return null;
+  const sosId = sosIdFromData(data);
+  if (!sosId) return null;
+  return { sosId, title: content.title || 'SOS', body: content.body || null };
+}
+
 /** Turns a +1 phone number into something tappable. */
 export function telUrl(phone: string): string {
   return `tel:${phone.replace(/[^\d+]/g, '')}`;
