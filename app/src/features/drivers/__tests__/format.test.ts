@@ -1,6 +1,17 @@
 import type { Car, Person, Rider } from '@/services/api';
 
-import { carSummary, freeToRide, missingSentence, myRide, notInCar, pickupMinutesLeft, riderStatus, seatsLeft } from '../format';
+import {
+  carSummary,
+  freeToRide,
+  MAX_SEATS,
+  missingSentence,
+  myRide,
+  notInCar,
+  pickupMinutesLeft,
+  riderStatus,
+  seatCountLabel,
+  seatsLeft,
+} from '../format';
 
 const person = (userId: string, displayName = userId): Person => ({ userId, displayName });
 const rider = (userId: string, over: Partial<Rider> = {}): Rider => ({
@@ -97,5 +108,15 @@ describe('freeToRide', () => {
     const people = ['maya', 'ana', 'bo', 'sam'].map((id) => person(id));
     const cars = [car({ riders: [rider('ana')] })];
     expect(freeToRide(people, cars).map((p) => p.userId)).toEqual(['bo', 'sam']);
+  });
+});
+
+describe('seat wheel', () => {
+  it('goes up to 7 seats', () => {
+    expect(MAX_SEATS).toBe(7);
+  });
+  it('labels seat counts', () => {
+    expect(seatCountLabel(1)).toBe('1 seat');
+    expect(seatCountLabel(7)).toBe('7 seats');
   });
 });

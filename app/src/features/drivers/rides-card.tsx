@@ -16,12 +16,9 @@ import { api, toApiError, type Car, type Person } from '@/services';
 
 import {
   carSummary,
-  DRIVE_DISCLAIMER,
   DRIVE_ETA_MINUTES,
   etaLabel,
   freeToRide,
-  MAX_SEATS,
-  MIN_SEATS,
   missingSentence,
   myRide,
   notInCar,
@@ -29,6 +26,7 @@ import {
   riderStatus,
   seatsLeft,
 } from './format';
+import { SeatPicker } from './seat-picker';
 
 type Props = {
   sessionId: string;
@@ -43,7 +41,6 @@ type Props = {
   onChanged: () => void;
 };
 
-const SEAT_CHOICES = Array.from({ length: MAX_SEATS - MIN_SEATS + 1 }, (_, i) => MIN_SEATS + i);
 
 function PersonLine({ person, line, tone }: { person: Person; line: string; tone?: 'ok' | 'warn' }) {
   return (
@@ -62,6 +59,7 @@ function PersonLine({ person, line, tone }: { person: Person; line: string; tone
 export function RidesCard({ sessionId, live, cars, people, myUserId, isManager, onChanged }: Props) {
   const theme = useTheme();
   const [busy, setBusy] = useState<string | null>(null);
+  const [seatPicker, setSeatPicker] = useState<{ current: number | null } | null>(null);
   const ride = myRide(cars, myUserId);
 
   async function run(key: string, action: () => Promise<unknown>) {
@@ -76,14 +74,15 @@ export function RidesCard({ sessionId, live, cars, people, myUserId, isManager, 
     }
   }
 
-  async function offer(current?: number) {
-    const i = await pick(
-      current ? 'How many seats do you have?' : 'Offer to drive: how many seats?',
-      SEAT_CHOICES.map((n) => (n === 1 ? '1 seat' : `${n} seats`)),
-      DRIVE_DISCLAIMER,
-    );
-    const seats = i === null ? undefined : SEAT_CHOICES[i];
-    if (seats === undefined || seats === current) return;
+  // Opens the seat wheel; null = a new offer, a number = changing your seats.
+  function offer(current?: number) {
+    setSeatPicker({ current: current ?? null });
+  }
+
+  function saveSeats(seats: number) {
+    const current = seatPicker?.current ?? null;
+    setSeatPicker(null);
+    if (seats === current) return;
     void run('offer', () => api.drivers.offer(sessionId, seats));
   }
 
@@ -314,6 +313,9 @@ export function RidesCard({ sessionId, live, cars, people, myUserId, isManager, 
         </View>
       </View>
       {body}
+      {seatPicker ? (
+        <SeatPicker value={seatPicker.current} onCancel={() => setSeatPicker(null)} onDone={saveSeats} />
+      ) : null}
     </View>
   );
 }
