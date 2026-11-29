@@ -49,14 +49,12 @@ function ActionRow({
   title,
   subtitle,
   icon,
-  urgent,
   onPress,
   accessibilityHint,
 }: {
   title: string;
   subtitle: string;
   icon: SymbolViewProps['name'];
-  urgent?: boolean;
   onPress: () => void;
   accessibilityHint?: string;
 }) {
@@ -70,14 +68,14 @@ function ActionRow({
       style={({ pressed }) => [
         styles.action,
         {
-          backgroundColor: urgent ? theme.dangerBg : theme.surface,
-          borderColor: urgent ? theme.dangerBg : theme.border,
+          backgroundColor: theme.surface,
+          borderColor: theme.border,
           opacity: pressed ? 0.75 : 1,
         },
       ]}>
-      <IconTile name={icon} tone={urgent ? 'danger' : 'brand'} />
+      <IconTile name={icon} tone="brand" />
       <View style={styles.flex}>
-        <ThemedText type="defaultBold" themeColor={urgent ? 'dangerText' : 'text'}>
+        <ThemedText type="defaultBold">
           {title}
         </ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
@@ -313,13 +311,7 @@ export function NightOverview({ night, participants, openSos, cars, reload }: Pr
           onPress={() => void getHome()}
           accessibilityHint="Opens Uber or Lyft with your Home as the destination"
         />
-        <ActionRow
-          title="Get help now"
-          subtitle="SOS, 911, campus police"
-          icon="exclamationmark.triangle.fill"
-          urgent
-          onPress={() => router.push('/sos')}
-        />
+        {/* No "Get help now" row: the SOS button in the tab bar is always one tap away. */}
       </View>
 
       {can.canCancel || can.canEnd || (can.canLeave && !live) ? (

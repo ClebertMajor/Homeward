@@ -78,3 +78,8 @@ export function missingSentence(riders: Pick<Person, 'displayName'>[]): string {
 export function etaLabel(minutes: number): string {
   return minutes === 60 ? 'About 1 hour' : `About ${minutes} min`;
 }
+
+/** "1 seat", "4 seats". */
+export function seatCountLabel(n: number): string {
+  return n === 1 ? '1 seat' : `${n} seats`;
+}
